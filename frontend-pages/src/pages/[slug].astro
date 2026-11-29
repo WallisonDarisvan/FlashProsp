@@ -1,0 +1,98 @@
+---
+import NicheLanding from '../templates/NicheLanding.astro';
+import type { LeadPayload } from '../lib/niches';
+
+const { slug } = Astro.params;
+const runtimeEnv = Astro.locals.runtime?.env;
+const backendUrl = (
+  runtimeEnv?.BACKEND_API_URL ||
+  import.meta.env.BACKEND_API_URL ||
+  process.env.BACKEND_API_URL ||
+  ''
+).replace(/\/+$/, '');
+
+let lead: LeadPayload | null = null;
+let statusCode = 200;
+let errorMessage = '';
+
+if (!slug) {
+  statusCode = 404;
+  errorMessage = 'Slug não informado.';
+} else if (!backendUrl) {
+  statusCode = 500;
+  errorMessage = 'BACKEND_API_URL não configurada no Cloudflare Pages.';
+} else {
+  try {
+    const res = await fetch(`${backendUrl}/api/site/${encodeURIComponent(slug)}`, {
+      headers: { Accept: 'application/json' },
+    });
+
+    if (res.status === 404) {
+      statusCode = 404;
+      errorMessage = 'Este site demonstrativo não foi encontrado ou foi desativado.';
+    } else if (!res.ok) {
+      statusCode = 502;
+      errorMessage = 'Não foi possível carregar os dados do site no momento.';
+    } else {
+      lead = (await res.json()) as LeadPayload;
+      Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, max-age=60');
+    }
+  } catch {
+    statusCode = 502;
+    errorMessage = 'Falha temporária de comunicação com a API.';
+  }
+}
+
+if (!lead) {
+  Astro.response.status = statusCode;
+}
+---
+
+{
+  lead ? (
+    <NicheLanding lead={lead} />
+  ) : (
+    <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>SiteFlash — Página não encontrada</title>
+        <style>
+          body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #09090b;
+            color: #f4f4f5;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            padding: 1.5rem;
+            text-align: center;
+          }
+          .box {
+            max-width: 460px;
+            background: #18181b;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 18px;
+            padding: 2rem;
+          }
+          h1 {
+            margin: 0 0 0.75rem;
+            font-size: 1.45rem;
+          }
+          p {
+            margin: 0;
+            color: #a1a1aa;
+            line-height: 1.5;
+          }
+        </style>
+      </head>
+      <body>
+        <main class="box">
+          <h1>{statusCode === 404 ? 'Prévia não encontrada' : 'Serviço indisponível'}</h1>
+          <p>{errorMessage}</p>
+        </main>
+      </body>
+    </html>
+  )
+}

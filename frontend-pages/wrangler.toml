@@ -1,0 +1,6 @@
+name = "flash-prospector-pages"
+compatibility_date = "2026-03-01"
+pages_build_output_dir = "./dist"
+
+[vars]
+BACKEND_API_URL = "https://api.seu-dominio.com"
