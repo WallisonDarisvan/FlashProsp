@@ -1,0 +1,25 @@
+---
+const runtimeEnv = Astro.locals.runtime?.env;
+const backendUrl = (
+  runtimeEnv?.BACKEND_API_URL ||
+  import.meta.env.BACKEND_API_URL ||
+  process.env.BACKEND_API_URL ||
+  ''
+).replace(/\/+$/, '');
+
+if (!backendUrl) {
+  Astro.response.status = 500;
+} else {
+  return Astro.redirect(`${backendUrl}/admin`, 302);
+}
+---
+
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Flash Prospector — Admin</title>
+  </head>
+  <body style="font-family: sans-serif; background: #090b10; color: #fff; display: grid; place-items: center; min-height: 100vh;">
+    <p>BACKEND_API_URL não configurada no Cloudflare Pages.</p>
+  </body>
+</html>

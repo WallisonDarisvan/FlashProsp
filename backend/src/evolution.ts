@@ -89,6 +89,49 @@ export interface MediaBase64Result {
   mimetype: string;
 }
 
+export interface EvolutionConnectionInfo {
+  instance: string;
+  state: string;
+  qrcodeBase64?: string | null;
+}
+
+/**
+ * Consulta o estado da instância na Evolution API v2 e, se desconectada, obtém QR Code.
+ */
+export async function getConnectionInfo(includeQr = false): Promise<EvolutionConnectionInfo> {
+  const { baseUrl, apiKey, instance } = getEvolutionConfig();
+  const stateRes = await fetch(
+    `${baseUrl}/instance/connectionState/${encodeURIComponent(instance)}`,
+    {
+      method: 'GET',
+      headers: { apikey: apiKey },
+      signal: AbortSignal.timeout(10_000),
+    }
+  );
+
+  if (!stateRes.ok) {
+    throw new Error(`Falha ao consultar estado (${stateRes.status})`);
+  }
+
+  const stateJson = (await stateRes.json()) as { instance?: { state?: string } };
+  const state = stateJson?.instance?.state || 'unknown';
+
+  let qrcodeBase64: string | null = null;
+  if (includeQr && state !== 'open') {
+    const qrRes = await fetch(`${baseUrl}/instance/connect/${encodeURIComponent(instance)}`, {
+      method: 'GET',
+      headers: { apikey: apiKey },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (qrRes.ok) {
+      const qrJson = (await qrRes.json()) as { base64?: string };
+      qrcodeBase64 = qrJson?.base64 ?? null;
+    }
+  }
+
+  return { instance, state, qrcodeBase64 };
+}
+
 /**
  * Obtém o conteúdo base64 de uma imagem/mídia recebida no webhook da Evolution API v2.
  */

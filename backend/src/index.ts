@@ -2,12 +2,13 @@ import 'dotenv/config';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import cron from 'node-cron';
-import { initDatabase, sql, type CampanhaRecord, type LeadRecord } from './db.js';
-import { warmupEmbeddings } from './embeddings.js';
+import { initDatabase, sql, toPgVector, type CampanhaRecord, type LeadRecord, type LeadStatus } from './db.js';
+import { generateEmbedding, warmupEmbeddings } from './embeddings.js';
 import { seedKnowledgeBase } from './seed.js';
 import { prospectPlaces } from './places.js';
-import { getBase64FromMediaMessage, sendPresence, sendText } from './evolution.js';
+import { getBase64FromMediaMessage, getConnectionInfo, sendPresence, sendText } from './evolution.js';
 import { enqueueInboundMessage } from './agent.js';
+import { renderAdminDashboardHtml } from './admin-ui.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -50,21 +51,25 @@ function buildOutreachMessage(lead: LeadRecord): string {
 }
 
 /**
- * Executa 1 disparo seguro respeitando trava diária anti-ban e jitter interno (0-180s).
+ * Executa 1 disparo seguro respeitando trava diária anti-ban e jitter interno opcional.
  */
-async function runSafeOutreachCycle(): Promise<void> {
+async function runSafeOutreachCycle(
+  skipJitter = false
+): Promise<{ sent: boolean; reason?: string; lead_nome?: string; lead_id?: number }> {
   if (isOutreachRunning) {
     console.log('[Outreach] Ciclo anterior ainda em execução. Pulando tick.');
-    return;
+    return { sent: false, reason: 'Ciclo anterior ainda em execução.' };
   }
 
   isOutreachRunning = true;
 
   try {
-    // Jitter aleatório entre 0 e 180 segundos para humanizar os intervalos
-    const jitterMs = Math.floor(Math.random() * 180_000);
-    console.log(`[Outreach] Jitter iniciado: aguardando ${Math.round(jitterMs / 1000)}s...`);
-    await new Promise((resolve) => setTimeout(resolve, jitterMs));
+    if (!skipJitter) {
+      // Jitter aleatório entre 0 e 180 segundos para humanizar os intervalos
+      const jitterMs = Math.floor(Math.random() * 180_000);
+      console.log(`[Outreach] Jitter iniciado: aguardando ${Math.round(jitterMs / 1000)}s...`);
+      await new Promise((resolve) => setTimeout(resolve, jitterMs));
+    }
 
     // Trava anti-ban considerando o dia corrente em America/Sao_Paulo
     const [{ total_hoje }] = await sql<{ total_hoje: number }[]>`
@@ -78,7 +83,7 @@ async function runSafeOutreachCycle(): Promise<void> {
       console.log(
         `[Outreach] Trava anti-ban atingida (${total_hoje}/${MAX_DAILY_OUTREACH} disparos hoje). Abortando.`
       );
-      return;
+      return { sent: false, reason: `Limite diário atingido (${total_hoje}/${MAX_DAILY_OUTREACH}).` };
     }
 
     const [lead] = await sql<LeadRecord[]>`
@@ -91,7 +96,7 @@ async function runSafeOutreachCycle(): Promise<void> {
 
     if (!lead) {
       console.log('[Outreach] Nenhum lead com status "novo" disponível na fila.');
-      return;
+      return { sent: false, reason: 'Nenhum lead novo disponível na fila.' };
     }
 
     const message = buildOutreachMessage(lead);
@@ -113,8 +118,10 @@ async function runSafeOutreachCycle(): Promise<void> {
     console.log(
       `[Outreach] Enviado para ${lead.nome} (${lead.telefone}) — ${total_hoje + 1}/${MAX_DAILY_OUTREACH} hoje.`
     );
+    return { sent: true, lead_nome: lead.nome, lead_id: lead.id };
   } catch (err) {
     console.error('[Outreach] Erro durante ciclo de disparo:', err);
+    return { sent: false, reason: err instanceof Error ? err.message : String(err) };
   } finally {
     isOutreachRunning = false;
   }
@@ -214,7 +221,12 @@ async function bootstrap() {
 
   await app.register(cors, {
     origin: true,
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  });
+
+  // Painel Web Administrativo
+  app.get('/admin', async (_request, reply) => {
+    return reply.type('text/html; charset=utf-8').send(renderAdminDashboardHtml());
   });
 
   // Healthcheck para Easypanel
@@ -395,7 +407,214 @@ async function bootstrap() {
       total_mensagens,
       disparos_hoje,
       limite_diario: MAX_DAILY_OUTREACH,
+      preview_domain: PREVIEW_DOMAIN,
     });
+  });
+
+  // Lista leads com busca, filtro por status e contagem de mensagens
+  app.get<{
+    Querystring: { status?: string; search?: string; limit?: string };
+  }>('/api/admin/leads', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+
+    const status = request.query.status?.trim() || null;
+    const search = request.query.search?.trim() ? `%${request.query.search.trim()}%` : null;
+    const limit = Math.min(Number(request.query.limit || 100), 300);
+
+    const leads = await sql`
+      SELECT
+        l.*,
+        (SELECT COUNT(*)::int FROM mensagens m WHERE m.lead_id = l.id) AS message_count
+      FROM leads l
+      WHERE (${status}::text IS NULL OR l.status = ${status})
+        AND (
+          ${search}::text IS NULL
+          OR l.nome ILIKE ${search}
+          OR l.cidade ILIKE ${search}
+          OR l.telefone ILIKE ${search}
+        )
+      ORDER BY l.ultimo_contato DESC NULLS LAST, l.id DESC
+      LIMIT ${limit};
+    `;
+
+    return reply.send({ leads });
+  });
+
+  // Histórico de mensagens de um lead
+  app.get<{ Params: { id: string } }>('/api/admin/leads/:id/messages', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+
+    const leadId = Number(request.params.id);
+    const [lead] = await sql<LeadRecord[]>`SELECT * FROM leads WHERE id = ${leadId} LIMIT 1;`;
+    if (!lead) {
+      return reply.status(404).send({ error: 'Lead não encontrado.' });
+    }
+
+    const messages = await sql`
+      SELECT id, lead_id, direcao, conteudo, created_at
+      FROM mensagens
+      WHERE lead_id = ${leadId}
+      ORDER BY created_at ASC, id ASC;
+    `;
+
+    return reply.send({ lead, messages });
+  });
+
+  // Atualiza manualmente o status de um lead
+  app.patch<{ Params: { id: string }; Body: { status?: LeadStatus } }>(
+    '/api/admin/leads/:id/status',
+    async (request, reply) => {
+      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+        return reply.status(401).send({ error: 'Não autorizado.' });
+      }
+
+      const leadId = Number(request.params.id);
+      const status = request.body?.status;
+      const valid: LeadStatus[] = ['novo', 'enviado', 'em_negociacao', 'fechado', 'descartado'];
+      if (!status || !valid.includes(status)) {
+        return reply.status(400).send({ error: 'Status inválido.' });
+      }
+
+      await sql`UPDATE leads SET status = ${status} WHERE id = ${leadId};`;
+      return reply.send({ ok: true });
+    }
+  );
+
+  // Envia mensagem manual pelo painel para o WhatsApp do lead
+  app.post<{ Params: { id: string }; Body: { message?: string } }>(
+    '/api/admin/leads/:id/send',
+    async (request, reply) => {
+      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+        return reply.status(401).send({ error: 'Não autorizado.' });
+      }
+
+      const leadId = Number(request.params.id);
+      const text = request.body?.message?.trim();
+      if (!text) {
+        return reply.status(400).send({ error: 'Mensagem vazia.' });
+      }
+
+      const [lead] = await sql<LeadRecord[]>`SELECT * FROM leads WHERE id = ${leadId} LIMIT 1;`;
+      if (!lead) {
+        return reply.status(404).send({ error: 'Lead não encontrado.' });
+      }
+
+      await sendPresence(lead.telefone, 'composing', 1000).catch(() => undefined);
+      await sendText(lead.telefone, text, 1000);
+      await sql`
+        INSERT INTO mensagens (lead_id, direcao, conteudo)
+        VALUES (${lead.id}, 'outbound', ${text});
+      `;
+      await sql`
+        UPDATE leads
+        SET
+          status = CASE WHEN status = 'novo' THEN 'enviado' ELSE status END,
+          ultimo_contato = NOW()
+        WHERE id = ${lead.id};
+      `;
+
+      return reply.send({ ok: true });
+    }
+  );
+
+  // Dispara manualmente 1 outreach imediato da fila (sem jitter)
+  app.post('/api/admin/outreach/run', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+    const result = await runSafeOutreachCycle(true);
+    return reply.send(result);
+  });
+
+  // Gerencia campanhas recorrentes
+  app.get('/api/admin/campaigns', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+    const campaigns = await sql<CampanhaRecord[]>`
+      SELECT * FROM config_campanhas ORDER BY id DESC;
+    `;
+    return reply.send({ campaigns });
+  });
+
+  app.patch<{ Params: { id: string }; Body: { ativo?: boolean } }>(
+    '/api/admin/campaigns/:id',
+    async (request, reply) => {
+      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+        return reply.status(401).send({ error: 'Não autorizado.' });
+      }
+      const id = Number(request.params.id);
+      const ativo = Boolean(request.body?.ativo);
+      await sql`UPDATE config_campanhas SET ativo = ${ativo} WHERE id = ${id};`;
+      return reply.send({ ok: true });
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>('/api/admin/campaigns/:id', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+    await sql`DELETE FROM config_campanhas WHERE id = ${Number(request.params.id)};`;
+    return reply.send({ ok: true });
+  });
+
+  // Gerencia base de conhecimento RAG (pgvector)
+  app.get('/api/admin/knowledge', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+    const items = await sql`
+      SELECT id, categoria, conteudo FROM knowledge_base ORDER BY id DESC;
+    `;
+    return reply.send({ items });
+  });
+
+  app.post<{ Body: { categoria?: string; conteudo?: string } }>(
+    '/api/admin/knowledge',
+    async (request, reply) => {
+      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+        return reply.status(401).send({ error: 'Não autorizado.' });
+      }
+      const categoria = request.body?.categoria?.trim();
+      const conteudo = request.body?.conteudo?.trim();
+      if (!categoria || !conteudo) {
+        return reply.status(400).send({ error: 'Categoria e conteúdo são obrigatórios.' });
+      }
+      const vector = await generateEmbedding(`${categoria}: ${conteudo}`);
+      const [inserted] = await sql`
+        INSERT INTO knowledge_base (categoria, conteudo, embedding)
+        VALUES (${categoria}, ${conteudo}, ${toPgVector(vector)}::vector)
+        RETURNING id, categoria, conteudo;
+      `;
+      return reply.send({ ok: true, item: inserted });
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>('/api/admin/knowledge/:id', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+    await sql`DELETE FROM knowledge_base WHERE id = ${Number(request.params.id)};`;
+    return reply.send({ ok: true });
+  });
+
+  // Status da conexão Evolution API + QR Code
+  app.get<{ Querystring: { qr?: string } }>('/api/admin/evolution', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+    try {
+      const info = await getConnectionInfo(request.query.qr === '1');
+      return reply.send(info);
+    } catch (err) {
+      return reply.status(502).send({
+        error: err instanceof Error ? err.message : 'Falha ao consultar Evolution API.',
+      });
+    }
   });
 
   // Agendamento de disparos: segunda a sexta, 09:00 às 17:59, a cada 12 minutos
