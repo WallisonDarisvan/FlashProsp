@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import cron from 'node-cron';
 import { initDatabase, sql, type CampanhaRecord, type LeadRecord } from './db.js';
 import { warmupEmbeddings } from './embeddings.js';
+import { seedKnowledgeBase } from './seed.js';
 import { prospectPlaces } from './places.js';
 import { getBase64FromMediaMessage, sendPresence, sendText } from './evolution.js';
 import { enqueueInboundMessage } from './agent.js';
@@ -195,10 +196,19 @@ async function bootstrap() {
   await initDatabase();
   console.log('[DB] Banco de dados PostgreSQL + pgvector inicializado.');
 
-  // Carrega modelo Xenova/all-MiniLM-L6-v2 em background para não atrasar /health
+  // Carrega modelo Xenova/all-MiniLM-L6-v2 e garante seed inicial da knowledge_base sem atrasar /health
   warmupEmbeddings()
-    .then(() => console.log('[Embeddings] Modelo Xenova/all-MiniLM-L6-v2 pronto em CPU.'))
-    .catch((err) => console.error('[Embeddings] Erro no warmup do modelo:', err));
+    .then(async () => {
+      console.log('[Embeddings] Modelo Xenova/all-MiniLM-L6-v2 pronto em CPU.');
+      const [{ total }] = await sql<{ total: number }[]>`
+        SELECT COUNT(*)::int AS total FROM knowledge_base;
+      `;
+      if (total === 0) {
+        const seeded = await seedKnowledgeBase();
+        console.log(`[Seed] knowledge_base populada automaticamente (${seeded.inserted} itens).`);
+      }
+    })
+    .catch((err) => console.error('[Embeddings/Seed] Erro na inicialização:', err));
 
   const app = Fastify({ logger: false });
 
