@@ -7,7 +7,7 @@ const EXPECTED_DIMS = 384;
 
 function resolveCacheDir(): string {
   const configured = process.env.MODEL_CACHE_DIR;
-  if (configured && configured.trim().length > 0) {
+  if (configured && configured.trim().length > 0 && !(process.platform === 'win32' && configured.startsWith('/'))) {
     return path.resolve(configured.trim());
   }
   return process.platform === 'win32' ? path.resolve('./.cache') : '/app/.cache';
