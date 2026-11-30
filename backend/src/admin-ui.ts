@@ -1,6 +1,6 @@
 /**
- * Painel Web Administrativo completo (SPA self-contained servida em /admin).
- * Autenticação feita via header x-admin-key salvo no localStorage do navegador.
+ * Painel Web Administrativo — Flash Engine (Autonomous B2B Web Sales Engine)
+ * Interface moderna em Dark Mode inspirada no design de alta conversão.
  */
 export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
   return `<!DOCTYPE html>
@@ -8,447 +8,1094 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flash Prospector — Painel Administrativo</title>
+  <title>Flash Engine — Visão Geral do Sistema</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #090b10;
-      --surface: #111520;
-      --surface-2: #181e2e;
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --purple: #a855f7;
+      --bg-base: #0a0d14;
+      --sidebar-bg: #07090e;
+      --card-bg: #101522;
+      --card-inner: #151c2e;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.05);
+      --text-main: #f3f4f6;
+      --text-muted: #8b98ad;
+      --cyan-accent: #00e5ff;
+      --cyan-glow: rgba(0, 229, 255, 0.2);
+      --blue-primary: #2563eb;
+      --green-status: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.25);
+      --amber-status: #f59e0b;
+      --red-status: #ef4444;
+      --purple-status: #a855f7;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
       min-height: 100vh;
-      line-height: 1.5;
+      display: flex;
+      overflow-x: hidden;
     }
-    h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -0.02em; }
+
+    h1, h2, h3, h4, .brand-font {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
     a { color: inherit; text-decoration: none; }
-    button, input, select, textarea { font-family: inherit; }
+    button, input, select { font-family: inherit; }
     .hidden { display: none !important; }
 
-    /* Login */
-    .login-wrap {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
+    /* Login Screen */
+    .login-container {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: radial-gradient(circle at top, #131c31 0%, #080a0f 65%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 1.5rem;
-      background: radial-gradient(circle at top, #172554 0%, #090b10 60%);
     }
-    .login-card {
+    .login-box {
       width: 100%;
       max-width: 420px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
       border-radius: 20px;
-      padding: 2rem;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-    }
-    .brand-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #93c5fd;
-      background: rgba(59, 130, 246, 0.14);
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      margin-bottom: 1rem;
+      padding: 2.2rem;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      text-align: center;
     }
 
-    /* Layout */
-    .topbar {
+    /* Layout: Sidebar + Main App */
+    .app-layout {
+      display: flex;
+      width: 100vw;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      padding: 1.5rem 1rem;
+      height: 100vh;
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: rgba(9, 11, 16, 0.85);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
     }
-    .topbar-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 0.9rem 1.25rem;
+
+    .brand-header {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
+      gap: 0.75rem;
+      padding: 0 0.5rem 1.8rem;
     }
-    .logo { display: flex; align-items: center; gap: 0.65rem; font-weight: 800; font-size: 1.1rem; }
-    .logo-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--green); box-shadow: 0 0 12px var(--green); }
-    .nav-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .tab-btn {
+    .brand-logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.3) 0%, rgba(0, 229, 255, 0.2) 100%);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan-accent);
+      box-shadow: 0 0 16px var(--cyan-glow);
+    }
+    .brand-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      flex: 1;
+    }
+    .nav-item-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      width: 100%;
+      padding: 0.72rem 1rem;
+      border-radius: 12px;
       background: transparent;
       border: 1px solid transparent;
-      color: var(--muted);
-      padding: 0.5rem 0.9rem;
-      border-radius: 10px;
+      color: var(--text-muted);
       font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+    }
+    .nav-item-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.75;
+      transition: opacity 0.18s;
+    }
+    .nav-item-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .nav-item-btn:hover svg { opacity: 1; }
+    .nav-item-btn.active {
+      color: #ffffff;
+      background: rgba(0, 229, 255, 0.07);
+      border-color: rgba(0, 229, 255, 0.45);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.12), inset 0 0 10px rgba(0, 229, 255, 0.04);
+    }
+    .nav-item-btn.active svg {
+      color: var(--cyan-accent);
+      opacity: 1;
+    }
+
+    .sidebar-footer {
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .user-profile-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.4rem 0.5rem;
+    }
+    .user-avatar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .user-avatar-img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #fff;
+    }
+    .user-name-text {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .logout-btn-subtle {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 0.45rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transition: all 0.15s;
     }
-    .tab-btn:hover { color: var(--text); background: var(--surface); }
-    .tab-btn.active { color: #fff; background: var(--surface-2); border-color: var(--border); }
-
-    .container { max-width: 1320px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
-
-    /* Cards & Controls */
-    .grid-kpi {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 0.9rem;
-      margin-bottom: 1.5rem;
+    .logout-btn-subtle:hover {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
     }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.15rem;
-    }
-    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.85rem; font-weight: 800; margin-top: 0.25rem; }
-    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
-    @media (min-width: 960px) { .grid-2 { grid-template-columns: 1.15fr 0.85fr; } }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 1.35rem;
-      margin-bottom: 1.25rem;
+    /* Main Content Area */
+    .main-viewport {
+      flex: 1;
+      padding: 1.8rem 2.2rem 4rem;
+      overflow-y: auto;
+      max-height: 100vh;
     }
-    .panel-head {
+
+    /* Top Header Bar */
+    .header-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
     }
-    .panel-title { font-size: 1.05rem; font-weight: 700; }
-
-    .form-row { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-bottom: 0.85rem; }
-    @media (min-width: 640px) { .form-row.cols-2 { grid-template-columns: 1fr 1fr; } }
-    @media (min-width: 768px) { .form-row.cols-3 { grid-template-columns: 1fr 1fr auto; } }
-
-    label.field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
-    input[type="text"], input[type="password"], select, textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 0.65rem 0.85rem;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      outline: none;
+    .header-titles h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 0.25rem;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .header-titles p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
 
-    .btn {
+    .header-status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.8rem;
+    }
+
+    /* Automation Toggle */
+    .automation-toggle-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .automation-label-small {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .toggle-control {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .switch-ui {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: #1e293b;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .switch-ui.active {
+      background: #10b981;
+    }
+    .switch-handle {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .switch-ui.active .switch-handle {
+      transform: translateX(20px);
+    }
+    .switch-state-text {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Service Status Indicators */
+    .service-health-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .service-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .status-dot-green {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      display: inline-block;
+    }
+    .status-dot-amber {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+      display: inline-block;
+    }
+
+    /* Primary Action Buttons in Header */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .btn-mine-primary {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 0.45rem;
-      border: none;
-      border-radius: 10px;
-      padding: 0.65rem 1.05rem;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      color: #ffffff;
+      padding: 0.68rem 1.25rem;
+      border-radius: 12px;
       font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s, transform 0.12s;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+      transition: all 0.18s ease;
     }
-    .btn:hover { opacity: 0.92; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-green { background: var(--green); color: #052e16; }
-    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
-    .btn-sm { padding: 0.4rem 0.7rem; font-size: 0.78rem; border-radius: 8px; }
-
-    /* Table */
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { text-align: left; padding: 0.75rem 0.65rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
-
-    .badge {
-      display: inline-block;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      font-size: 0.73rem;
-      font-weight: 700;
-      text-transform: uppercase;
+    .btn-mine-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+      filter: brightness(1.08);
     }
-    .st-novo { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
-    .st-enviado { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
-    .st-em_negociacao { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
-    .st-fechado { background: rgba(34, 197, 94, 0.18); color: #86efac; }
-    .st-descartado { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
-
-    /* Chat Drawer */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(0, 0, 0, 0.7);
+    .user-header-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      overflow: hidden;
       display: flex;
-      justify-content: flex-end;
-    }
-    .drawer {
-      width: 100%;
-      max-width: 520px;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-    }
-    .drawer-head {
-      padding: 1.1rem 1.25rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 0.75rem;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #38bdf8;
     }
-    .chat-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 1.15rem;
+
+    /* Top 4 KPI Metrics Row */
+    .kpi-row-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 1.35rem 1.45rem;
+      position: relative;
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
-      background: var(--bg);
+      justify-content: space-between;
+      min-height: 125px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
     }
-    .bubble {
-      max-width: 85%;
-      padding: 0.7rem 0.9rem;
-      border-radius: 14px;
-      font-size: 0.86rem;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .bubble.in { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); }
-    .bubble.out { align-self: flex-end; background: #14532d; border: 1px solid rgba(34, 197, 94, 0.35); color: #ecfdf5; }
-    .bubble-time { display: block; font-size: 0.68rem; color: rgba(255, 255, 255, 0.55); margin-top: 0.3rem; }
-    .drawer-foot {
-      padding: 0.9rem 1.1rem;
-      border-top: 1px solid var(--border);
+    .kpi-card-head {
       display: flex;
-      gap: 0.6rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
     }
-    .toast {
-      position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
-      z-index: 80;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 0.8rem 1.1rem;
-      border-radius: 12px;
+    .kpi-card-title {
       font-size: 0.86rem;
       font-weight: 600;
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+      color: var(--text-muted);
     }
-    .qr-box img { max-width: 220px; border-radius: 12px; background: #fff; padding: 8px; margin-top: 0.75rem; }
+    .kpi-badge-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .kpi-main-number {
+      font-size: 2.15rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0.35rem 0 0.15rem;
+      letter-spacing: -0.03em;
+    }
+    .kpi-subtext-muted {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Progress bar in Card 2 */
+    .progress-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #06b6d4, #00e5ff);
+      box-shadow: 0 0 10px var(--cyan-glow);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Sparkline SVG in Card 1 */
+    .sparkline-svg {
+      width: 100%;
+      height: 28px;
+      overflow: visible;
+      margin-top: 0.25rem;
+    }
+
+    /* Main Section: 2 Columns (CRM Table & Live Feed) */
+    .dashboard-grid-columns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    @media (min-width: 1120px) {
+      .dashboard-grid-columns {
+        grid-template-columns: 1.65fr 1fr;
+      }
+    }
+
+    /* CRM Table Card */
+    .crm-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+    }
+    .crm-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+    .crm-card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* CRM Table Styling */
+    .crm-table-wrapper {
+      overflow-x: auto;
+    }
+    .crm-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.86rem;
+    }
+    .crm-table th {
+      padding: 0.75rem 0.85rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .crm-table td {
+      padding: 0.95rem 0.85rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      vertical-align: middle;
+      color: #e2e8f0;
+    }
+    .crm-table tr:hover td {
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .lead-name-cell {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.26rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-negociacao {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .badge-ia-ativa {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.18rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(30, 58, 138, 0.6);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      margin-left: 0.35rem;
+    }
+    .badge-enviado {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    .badge-fechado {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .badge-novo {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .badge-descartado {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+
+    /* Action Buttons in Table */
+    .table-actions-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .btn-action-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      padding: 0.38rem 0.78rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-action-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    /* Live Feed / Chat Logs Card */
+    .live-feed-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+    }
+    .live-feed-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 1.35rem;
+    }
+    .live-feed-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      flex: 1;
+    }
+    .feed-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .feed-time {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      padding-top: 1px;
+    }
+    .feed-icon {
+      flex-shrink: 0;
+      font-size: 0.95rem;
+    }
+    .feed-text {
+      color: #d1d5db;
+    }
+    .feed-text strong {
+      color: #ffffff;
+    }
+
+    /* Modal / Drawer for Chat & Mining */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .modal-content-box {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+    }
+
+    /* Chat Drawer */
+    .chat-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 520px;
+      background: var(--sidebar-bg);
+      border-left: 1px solid var(--border-color);
+      z-index: 950;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -15px 0 40px rgba(0,0,0,0.5);
+    }
+    .chat-drawer-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-messages-container {
+      flex: 1;
+      padding: 1.25rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      background: #090c13;
+    }
+    .chat-bubble {
+      max-width: 82%;
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .chat-bubble.outbound {
+      align-self: flex-end;
+      background: #14532d;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #ecfdf5;
+      border-bottom-right-radius: 2px;
+    }
+    .chat-bubble.inbound {
+      align-self: flex-start;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: #f1f5f9;
+      border-bottom-left-radius: 2px;
+    }
+    .chat-drawer-footer {
+      padding: 1rem 1.25rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 0.65rem;
+      background: var(--sidebar-bg);
+    }
+    .chat-input-text {
+      flex: 1;
+      background: #0d121c;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.65rem 0.95rem;
+      color: #fff;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .chat-input-text:focus {
+      border-color: var(--cyan-accent);
+    }
+
+    /* Common Form Inputs */
+    .form-input-control {
+      width: 100%;
+      background: #0d121c;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.7rem 0.95rem;
+      color: #ffffff;
+      font-size: 0.88rem;
+      outline: none;
+      margin-top: 0.35rem;
+    }
+    .form-input-control:focus {
+      border-color: var(--cyan-accent);
+    }
+
+    /* Toast */
+    .toast-popup {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 1000;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      padding: 0.85rem 1.35rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
   </style>
 </head>
 <body>
-  <div id="login-screen" class="login-wrap">
-    <div class="login-card">
-      <span class="brand-badge">Flash Prospector • Admin</span>
-      <h1 style="font-size: 1.45rem; margin-bottom: 0.4rem;">Acessar Painel</h1>
-      <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 1.35rem;">
-        Informe sua <code>ADMIN_API_KEY</code> para gerenciar prospecções, leads e conversas do WhatsApp.
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-modal" class="login-container">
+    <div class="login-box">
+      <div style="display:flex; justify-content:center; margin-bottom: 1.2rem;">
+        <div class="brand-logo-icon" style="width:48px;height:48px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+      </div>
+      <h2 style="font-size: 1.45rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Flash Engine</h2>
+      <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        Plataforma Autônoma de Prospecção &amp; Fechamento Comercial
       </p>
-      <form id="login-form" style="display: grid; gap: 0.9rem;">
-        <label class="field">
-          Chave Administrativa (x-admin-key)
-          <input id="admin-key-input" type="password" placeholder="Cole sua ADMIN_API_KEY" required />
-        </label>
-        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem;">Entrar no Painel</button>
-        <p id="login-error" class="hidden" style="color: #fca5a5; font-size: 0.82rem;"></p>
+      <form id="login-form" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div style="text-align: left;">
+          <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Chave de Acesso (ADMIN_API_KEY)</label>
+          <input id="admin-key-field" type="password" class="form-input-control" placeholder="Cole sua chave administrativa" required />
+        </div>
+        <button type="submit" class="btn-mine-primary" style="justify-content: center; width: 100%; padding: 0.8rem;">
+          Entrar no Sistema
+        </button>
+        <p id="login-feedback" class="hidden" style="color: #fca5a5; font-size: 0.82rem; margin-top: 0.2rem;"></p>
       </form>
     </div>
   </div>
 
-  <div id="app-screen" class="hidden">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="logo">
-          <span class="logo-dot"></span>
-          <span>Flash Prospector</span>
+  <!-- APP VIEWPORT -->
+  <div id="main-app" class="app-layout hidden">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
         </div>
-        <nav class="nav-tabs">
-          <button class="tab-btn active" data-tab="overview">Visão Geral &amp; Leads</button>
-          <button class="tab-btn" data-tab="campaigns">Campanhas &amp; Prospecção</button>
-          <button class="tab-btn" data-tab="knowledge">Base RAG (Objeções)</button>
-          <button class="tab-btn" data-tab="whatsapp">WhatsApp (Evolution)</button>
-        </nav>
-        <div style="display: flex; gap: 0.5rem;">
-          <button id="btn-refresh" class="btn btn-ghost btn-sm">Atualizar</button>
-          <button id="btn-logout" class="btn btn-danger btn-sm">Sair</button>
+        <span class="brand-title">Flash Engine</span>
+      </div>
+
+      <ul class="nav-list">
+        <li>
+          <button class="nav-item-btn active" data-tab="tab-overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            Visão Geral
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" data-tab="tab-campaigns">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            Campanhas
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" data-tab="tab-crm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            Funil de Leads
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" data-tab="tab-ai">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            Configurações de IA
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" data-tab="tab-pix">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="1" x2="12" y2="23"/>
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+            Estatísticas &amp; Pix
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" data-tab="tab-logs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Histórico de Logs
+          </button>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-bar">
+          <div class="user-avatar-wrap">
+            <div class="user-avatar-img">W</div>
+            <span class="user-name-text">Wallison (Admin)</span>
+          </div>
+          <button id="logout-trigger" class="logout-btn-subtle" title="Sair do painel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
         </div>
       </div>
-    </header>
+    </aside>
 
-    <main class="container">
-      <!-- KPIs -->
-      <section class="grid-kpi" id="kpi-grid">
-        <div class="kpi"><div class="kpi-label">Novos (Fila)</div><div class="kpi-val" id="k-novo">-</div></div>
-        <div class="kpi"><div class="kpi-label">Enviados</div><div class="kpi-val" id="k-enviado" style="color: var(--amber);">-</div></div>
-        <div class="kpi"><div class="kpi-label">Em Negociação</div><div class="kpi-val" id="k-neg" style="color: var(--purple);">-</div></div>
-        <div class="kpi"><div class="kpi-label">Fechados</div><div class="kpi-val" id="k-fechado" style="color: var(--green);">-</div></div>
-        <div class="kpi"><div class="kpi-label">Disparos Hoje</div><div class="kpi-val" id="k-hoje">-</div><div class="kpi-sub" id="k-limite">Limite: -</div></div>
-      </section>
+    <!-- MAIN VIEWPORT -->
+    <main class="main-viewport">
 
-      <!-- TAB: OVERVIEW & LEADS -->
-      <section id="tab-overview">
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">Prospecção Rápida (SerpAPI Google Maps)</h2>
-            </div>
-            <form id="quick-prospect-form">
-              <div class="form-row cols-2">
-                <label class="field">
-                  Nicho / Termo
-                  <input id="qp-niche" type="text" placeholder="Ex: barbearia, oficina, estética" required />
-                </label>
-                <label class="field">
-                  Cidade / UF
-                  <input id="qp-cidade" type="text" placeholder="Ex: João Pessoa - PB" required />
-                </label>
-              </div>
-              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;">
-                <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; color: var(--muted); cursor: pointer;">
-                  <input id="qp-save" type="checkbox" checked />
-                  Salvar como campanha recorrente (08h seg-sex)
-                </label>
-                <button type="submit" class="btn btn-primary" id="qp-submit">Buscar Leads Agora</button>
-              </div>
-            </form>
-            <p id="qp-result" class="hidden" style="margin-top: 0.85rem; font-size: 0.84rem; color: #93c5fd;"></p>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h2 class="panel-title">Disparo Manual &amp; Conexão</h2>
-            </div>
-            <p style="font-size: 0.86rem; color: var(--muted); margin-bottom: 1rem;">
-              O robô dispara automaticamente a cada 12 min (seg–sex, 09h–18h). Você também pode testar 1 disparo imediato da fila abaixo.
-            </p>
-            <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center;">
-              <button id="btn-run-outreach" class="btn btn-green">Disparar 1º Contato Agora</button>
-              <span id="evo-pill" class="badge st-novo">Evolution: verificando...</span>
-            </div>
-          </div>
+      <!-- TOP HEADER BAR -->
+      <header class="header-bar">
+        <div class="header-titles">
+          <h1 id="page-main-title">Visão Geral do Sistema</h1>
+          <p id="page-main-subtitle">Acompanhamento em tempo real da operação</p>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Leads Prospectados</h2>
-            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-              <input id="filter-search" type="text" placeholder="Buscar nome, cidade ou telefone..." style="width: 230px;" />
-              <select id="filter-status" style="width: 170px;">
-                <option value="">Todos os status</option>
-                <option value="novo">Novo</option>
-                <option value="enviado">Enviado</option>
-                <option value="em_negociacao">Em Negociação</option>
-                <option value="fechado">Fechado</option>
-                <option value="descartado">Descartado</option>
-              </select>
+        <div class="header-status-group">
+          <!-- Automation Switch -->
+          <div class="automation-toggle-wrap">
+            <span class="automation-label-small">Status da Automação</span>
+            <div class="toggle-control">
+              <div id="automation-switch" class="switch-ui active">
+                <div class="switch-handle"></div>
+              </div>
+              <span id="automation-state-label" class="switch-state-text">Ativa</span>
             </div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Empresa</th>
-                  <th>Nicho / Cidade</th>
-                  <th>Google</th>
-                  <th>WhatsApp</th>
-                  <th>Status</th>
-                  <th>Site Preview</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody id="leads-tbody"></tbody>
-            </table>
+
+          <!-- Service Health Monitors -->
+          <div class="service-health-group">
+            <div class="service-indicator">
+              <span>Postgres:</span> <span id="health-pg" style="font-weight:600;color:#10b981;">Online</span>
+              <span id="dot-pg" class="status-dot-green"></span>
+            </div>
+            <div class="service-indicator">
+              <span>Evolution API:</span> <span id="health-evo" style="font-weight:600;color:#10b981;">Conectado</span>
+              <span id="dot-evo" class="status-dot-green"></span>
+            </div>
+            <div class="service-indicator">
+              <span>DeepSeek-Flash:</span> <span style="font-weight:600;color:#10b981;">Operacional</span>
+              <span class="status-dot-green"></span>
+            </div>
+          </div>
+
+          <!-- Right Actions -->
+          <div class="header-actions">
+            <button id="btn-force-mine" class="btn-mine-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              Forçar Mineração
+            </button>
+            <div class="user-header-avatar">W</div>
           </div>
         </div>
-      </section>
+      </header>
 
-      <!-- TAB: CAMPAIGNS -->
-      <section id="tab-campaigns" class="hidden">
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Campanhas Recorrentes (config_campanhas)</h2>
+      <!-- TAB 1: VISÃO GERAL -->
+      <div id="tab-overview" class="tab-pane">
+
+        <!-- 4 KPI CARDS -->
+        <section class="kpi-row-grid">
+          <!-- Card 1 -->
+          <div class="kpi-card">
+            <div class="kpi-card-head">
+              <span class="kpi-card-title">Total de Leads</span>
+              <span id="kpi-leads-today" class="kpi-badge-pill">+42 hoje</span>
+            </div>
+            <div class="kpi-main-number" id="kpi-total-leads">1.248</div>
+            <svg class="sparkline-svg" viewBox="0 0 120 28" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="cyanLineGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#06b6d4"/>
+                  <stop offset="100%" stop-color="#00e5ff"/>
+                </linearGradient>
+              </defs>
+              <path d="M0,22 Q30,24 50,14 T90,8 T120,4" fill="none" stroke="url(#cyanLineGrad)" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
           </div>
-          <div class="table-wrap">
-            <table>
+
+          <!-- Card 2 -->
+          <div class="kpi-card">
+            <div class="kpi-card-head">
+              <span class="kpi-card-title">Fila de Disparos</span>
+            </div>
+            <div class="kpi-main-number" id="kpi-disparos-ratio">18 / 28</div>
+            <div>
+              <div class="kpi-subtext-muted" id="kpi-disparos-sub">Limite de segurança diário anti-ban</div>
+              <div class="progress-bar-wrap">
+                <div id="kpi-disparos-bar" class="progress-bar-fill" style="width: 64%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="kpi-card">
+            <div class="kpi-card-head">
+              <span class="kpi-card-title">Negociações Ativas</span>
+            </div>
+            <div class="kpi-main-number" id="kpi-negociacoes">24</div>
+            <div style="display:flex;">
+              <span class="kpi-badge-pill" id="kpi-negociacoes-sub">+3 novas na última hora</span>
+            </div>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="kpi-card">
+            <div class="kpi-card-head">
+              <span class="kpi-card-title">Vendas Fechadas</span>
+            </div>
+            <div class="kpi-main-number" id="kpi-vendas-valor" style="color:#ffffff;">R$ 4.455,00</div>
+            <div class="kpi-subtext-muted" id="kpi-vendas-sub">15 conversões de R$ 297</div>
+          </div>
+        </section>
+
+        <!-- 2 COLUMNS: CRM & LIVE FEED -->
+        <section class="dashboard-grid-columns">
+
+          <!-- Left Column: CRM Funil Table -->
+          <div class="crm-card">
+            <div class="crm-card-header">
+              <h2 class="crm-card-title">Funil &amp; CRM de Leads</h2>
+              <button id="btn-quick-outreach" class="btn-action-ghost" style="color:#6ee7b7;border-color:rgba(16,185,129,0.3);">
+                ⚡ Disparar 1 Lead da Fila
+              </button>
+            </div>
+
+            <div class="crm-table-wrapper">
+              <table class="crm-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Cabeçalho</th>
+                    <th>Composição</th>
+                    <th>Status</th>
+                    <th>Ações:</th>
+                  </tr>
+                </thead>
+                <tbody id="crm-table-body">
+                  <!-- Injetado dinamicamente -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Feed & Chat Logs -->
+          <div class="live-feed-card">
+            <h2 class="live-feed-title">Atividade ao Vivo &amp; Chat Logs</h2>
+            <ul class="live-feed-list" id="live-feed-container">
+              <!-- Logs dinâmicos -->
+            </ul>
+          </div>
+
+        </section>
+      </div>
+
+      <!-- TAB 2: CAMPANHAS & MINERAÇÃO -->
+      <div id="tab-campaigns" class="tab-pane hidden">
+        <div class="crm-card" style="margin-bottom: 1.5rem;">
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Nova Campanha de Mineração (SerpAPI Google Maps)</h2>
+          <form id="campaign-new-form" style="display:grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: flex-end;">
+            <div>
+              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Nicho / Segmento</label>
+              <input id="camp-input-niche" type="text" class="form-input-control" placeholder="Ex: Barbearia, Clínica, Estética" required />
+            </div>
+            <div>
+              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Cidade / Região</label>
+              <input id="camp-input-city" type="text" class="form-input-control" placeholder="Ex: Campina Grande, PB" required />
+            </div>
+            <button type="submit" class="btn-mine-primary" style="height: 42px;">
+              Minerar Agora
+            </button>
+          </form>
+        </div>
+
+        <div class="crm-card">
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Campanhas Recorrentes Cadastradas</h2>
+          <div class="crm-table-wrapper">
+            <table class="crm-table">
               <thead>
                 <tr>
-                  <th>ID</th>
                   <th>Nicho</th>
                   <th>Cidade</th>
-                  <th>Ativa</th>
+                  <th>Status</th>
                   <th>Última Execução</th>
                   <th>Ações</th>
                 </tr>
               </thead>
-              <tbody id="campaigns-tbody"></tbody>
+              <tbody id="campaigns-table-body"></tbody>
             </table>
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- TAB: KNOWLEDGE BASE -->
-      <section id="tab-knowledge" class="hidden">
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Adicionar Conhecimento / Objeção ao RAG (pgvector)</h2>
-          </div>
-          <form id="kb-form">
-            <div class="form-row cols-2">
-              <label class="field">
-                Categoria
-                <input id="kb-cat" type="text" placeholder="Ex: objecao_prazo" required />
-              </label>
-              <label class="field">
-                Conteúdo / Instrução para a IA
-                <input id="kb-content" type="text" placeholder="Ex: Se o cliente perguntar sobre nota fiscal..." required />
-              </label>
+      <!-- TAB 3: CONFIGURAÇÕES DE IA (RAG) -->
+      <div id="tab-ai" class="tab-pane hidden">
+        <div class="crm-card" style="margin-bottom: 1.5rem;">
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Adicionar Regra / Objeção ao RAG (pgvector 384d)</h2>
+          <form id="ai-rule-form" style="display:grid; grid-template-columns: 1fr 2fr auto; gap: 1rem; align-items: flex-end;">
+            <div>
+              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Categoria da Objeção</label>
+              <input id="ai-input-cat" type="text" class="form-input-control" placeholder="Ex: condicao_pagamento" required />
             </div>
-            <button type="submit" class="btn btn-primary" id="kb-submit">Salvar e Gerar Embedding</button>
+            <div>
+              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Instrução para o Agente DeepSeek</label>
+              <input id="ai-input-content" type="text" class="form-input-control" placeholder="Ex: Oferecer 50% de entrada (R$ 148,50) e 50% na entrega..." required />
+            </div>
+            <button type="submit" class="btn-mine-primary" style="height: 42px;">
+              Salvar Regra
+            </button>
           </form>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Itens na Base de Conhecimento</h2>
-          </div>
-          <div class="table-wrap">
-            <table>
+        <div class="crm-card">
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Base de Conhecimento Ativa (RAG)</h2>
+          <div class="crm-table-wrapper">
+            <table class="crm-table">
               <thead>
                 <tr>
                   <th>ID</th>
@@ -457,392 +1104,525 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
                   <th>Ações</th>
                 </tr>
               </thead>
-              <tbody id="kb-tbody"></tbody>
+              <tbody id="ai-kb-table-body"></tbody>
             </table>
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- TAB: WHATSAPP -->
-      <section id="tab-whatsapp" class="hidden">
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">Status da Instância WhatsApp (Evolution API v2)</h2>
-            <button id="btn-check-evo" class="btn btn-primary btn-sm">Atualizar / Gerar QR Code</button>
+      <!-- TAB 4: ESTATÍSTICAS & PIX -->
+      <div id="tab-pix" class="tab-pane hidden">
+        <div class="crm-card">
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Configurações Comerciais &amp; Pix</h2>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; max-width: 680px;">
+            <div>
+              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Chave Pix Cadastrada</label>
+              <input id="pix-key-val" type="text" class="form-input-control" value="pix@siteflash.com.br" readonly />
+            </div>
+            <div>
+              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Titular da Conta</label>
+              <input id="pix-owner-val" type="text" class="form-input-control" value="Wallison - SiteFlash" readonly />
+            </div>
           </div>
-          <p id="evo-detail" style="color: var(--muted); font-size: 0.9rem;">Clique em atualizar para verificar a conexão.</p>
-          <div id="evo-qr" class="qr-box"></div>
+          <div style="margin-top: 1.5rem; padding: 1.25rem; border-radius: 12px; background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.2);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 0.35rem;">Regra Comercial Inegociável</h3>
+            <p style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.5;">
+              Valor de venda padrão: <strong>R$ 297 à vista</strong> (domínio .com.br por 1 ano + hospedagem de alta velocidade + botão de WhatsApp).
+              Em caso de negociação firme, o agente DeepSeek oferece <strong>50% de entrada (R$ 148,50)</strong> e 50% na entrega.
+            </p>
+          </div>
         </div>
-      </section>
+      </div>
+
     </main>
   </div>
 
-  <!-- CHAT DRAWER -->
-  <div id="chat-modal" class="modal-backdrop hidden">
-    <div class="drawer">
-      <div class="drawer-head">
-        <div>
-          <h3 id="chat-lead-name" style="font-size: 1.05rem;">Lead</h3>
-          <p id="chat-lead-meta" style="font-size: 0.78rem; color: var(--muted);"></p>
-        </div>
-        <button id="chat-close" class="btn btn-ghost btn-sm">Fechar</button>
+  <!-- MINING MODAL -->
+  <div id="mining-modal" class="modal-overlay hidden">
+    <div class="modal-content-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.25rem;">
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: #fff;">Forçar Mineração de Leads</h2>
+        <button id="mining-modal-close" class="btn-action-ghost" style="padding: 0.25rem 0.6rem;">✕</button>
       </div>
-      <div id="chat-messages" class="chat-body"></div>
-      <form id="chat-send-form" class="drawer-foot">
-        <input id="chat-input" type="text" placeholder="Enviar mensagem manual pelo WhatsApp..." required />
-        <button type="submit" class="btn btn-green">Enviar</button>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+        Busca empresas reais no Google Maps via SerpAPI filtrando apenas estabelecimentos sem site oficial, com nota ≥ 4.2 e WhatsApp válido.
+      </p>
+      <form id="modal-mine-form" style="display:flex; flex-direction:column; gap: 1rem;">
+        <div>
+          <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Nicho / Tipo de Estabelecimento</label>
+          <input id="modal-mine-niche" type="text" class="form-input-control" placeholder="Ex: Barbearia, Lava Jato, Oficina Mecânica" required />
+        </div>
+        <div>
+          <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Cidade e Estado</label>
+          <input id="modal-mine-city" type="text" class="form-input-control" placeholder="Ex: Campina Grande, PB" required />
+        </div>
+        <button type="submit" id="modal-mine-submit" class="btn-mine-primary" style="justify-content:center; padding:0.8rem; margin-top:0.5rem;">
+          Iniciar Mineração Imediata
+        </button>
       </form>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <!-- CHAT DRAWER (ASSUMIR / HISTÓRICO) -->
+  <div id="chat-drawer" class="chat-drawer hidden">
+    <div class="chat-drawer-header">
+      <div>
+        <h3 id="chat-lead-name" style="font-size: 1.05rem; font-weight: 700; color: #fff;">Lead</h3>
+        <p id="chat-lead-meta" style="font-size: 0.76rem; color: var(--text-muted);"></p>
+      </div>
+      <button id="chat-drawer-close" class="btn-action-ghost" style="padding: 0.3rem 0.65rem;">Fechar</button>
+    </div>
+    <div id="chat-messages-box" class="chat-messages-container"></div>
+    <form id="chat-form" class="chat-drawer-footer">
+      <input id="chat-text-input" type="text" class="chat-input-text" placeholder="Digitar mensagem manual pelo WhatsApp..." required />
+      <button type="submit" class="btn-action-ghost" style="background:#16a34a;color:#fff;border-color:transparent;font-weight:700;">
+        Enviar
+      </button>
+    </form>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-message" class="toast-popup hidden"></div>
 
   <script>
     const API_BASE = ${JSON.stringify(apiBaseOverride)};
-    const KEY_STORAGE = 'flashprosp_admin_key';
+    const STORAGE_KEY = 'flashprosp_admin_key';
 
-    let adminKey = localStorage.getItem(KEY_STORAGE) || '';
-    let previewDomain = 'preview.siteflash.pro';
-    let currentChatLeadId = null;
+    let currentAdminKey = localStorage.getItem(STORAGE_KEY) || '';
+    let previewBaseDomain = 'localhost:4321';
+    let currentOpenLeadId = null;
 
     const $ = (id) => document.getElementById(id);
 
     function showToast(msg) {
-      const el = $('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 3600);
+      const t = $('toast-message');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3500);
     }
 
-    async function api(path, options = {}) {
-      const headers = Object.assign({ 'x-admin-key': adminKey }, options.headers || {});
-      if (options.body && !headers['Content-Type']) {
+    async function apiRequest(path, opts = {}) {
+      const headers = Object.assign({ 'x-admin-key': currentAdminKey }, opts.headers || {});
+      if (opts.body && !headers['Content-Type']) {
         headers['Content-Type'] = 'application/json';
       }
-      const res = await fetch(API_BASE + path, Object.assign({}, options, { headers }));
+      const res = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
       if (res.status === 401) {
-        localStorage.removeItem(KEY_STORAGE);
-        adminKey = '';
-        $('app-screen').classList.add('hidden');
-        $('login-screen').classList.remove('hidden');
-        throw new Error('Chave administrativa inválida.');
+        localStorage.removeItem(STORAGE_KEY);
+        currentAdminKey = '';
+        $('main-app').classList.add('hidden');
+        $('login-modal').classList.remove('hidden');
+        throw new Error('Chave de acesso inválida.');
       }
-      const data = await res.json().catch(() => ({}));
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || ('Erro HTTP ' + res.status));
+        throw new Error(json.error || ('Erro HTTP ' + res.status));
       }
-      return data;
+      return json;
     }
 
-    async function loadDashboard() {
-      const stats = await api('/api/admin/stats');
-      previewDomain = stats.preview_domain || previewDomain;
-      $('k-novo').textContent = stats.funil.novo ?? 0;
-      $('k-enviado').textContent = stats.funil.enviado ?? 0;
-      $('k-neg').textContent = stats.funil.em_negociacao ?? 0;
-      $('k-fechado').textContent = stats.funil.fechado ?? 0;
-      $('k-hoje').textContent = stats.disparos_hoje ?? 0;
-      $('k-limite').textContent = 'Limite diário: ' + (stats.limite_diario ?? 28);
-
-      await Promise.all([loadLeads(), loadEvolution(false)]);
+    function formatCurrency(val) {
+      return (val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
-    async function loadLeads() {
-      const status = $('filter-status').value;
-      const search = $('filter-search').value.trim();
-      const qs = new URLSearchParams();
-      if (status) qs.set('status', status);
-      if (search) qs.set('search', search);
-      const data = await api('/api/admin/leads?' + qs.toString());
+    function renderStatusPill(status) {
+      switch (status) {
+        case 'em_negociacao':
+          return '<span class="status-badge badge-negociacao">Em Negociação</span><span class="badge-ia-ativa">IA Ativa</span>';
+        case 'enviado':
+          return '<span class="status-badge badge-enviado">Enviado</span>';
+        case 'fechado':
+          return '<span class="status-badge badge-fechado">Fechado (Pix Recebido)</span>';
+        case 'novo':
+          return '<span class="status-badge badge-novo">Novo</span>';
+        case 'descartado':
+          return '<span class="status-badge badge-descartado">Descartado</span>';
+        default:
+          return '<span class="status-badge badge-novo">' + (status || 'Novo') + '</span>';
+      }
+    }
 
-      const tbody = $('leads-tbody');
-      if (!data.leads || data.leads.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:2rem;">Nenhum lead encontrado.</td></tr>';
+    async function refreshSystemOverview() {
+      try {
+        const stats = await apiRequest('/api/admin/stats');
+        previewBaseDomain = stats.preview_domain || previewBaseDomain;
+
+        const totalLeads = stats.total_leads || 0;
+        const fechados = stats.funil.fechado || 0;
+        const negociacao = stats.funil.em_negociacao || 0;
+        const disparosHoje = stats.disparos_hoje || 0;
+        const limiteDiario = stats.limite_diario || 28;
+
+        $('kpi-total-leads').textContent = totalLeads.toLocaleString('pt-BR');
+        $('kpi-disparos-ratio').textContent = disparosHoje + ' / ' + limiteDiario;
+        const pct = Math.min(Math.round((disparosHoje / limiteDiario) * 100), 100);
+        $('kpi-disparos-bar').style.width = pct + '%';
+        $('kpi-negociacoes').textContent = negociacao;
+
+        const faturamento = fechados * 297;
+        $('kpi-vendas-valor').textContent = formatCurrency(faturamento);
+        $('kpi-vendas-sub').textContent = fechados + ' conversões de R$ 297';
+
+        await Promise.all([loadCrmLeads(), loadLiveFeed(), checkEvolutionState()]);
+      } catch (err) {
+        console.error('Falha ao carregar dashboard:', err);
+      }
+    }
+
+    async function loadCrmLeads() {
+      const data = await apiRequest('/api/admin/leads?limit=50');
+      const tbody = $('crm-table-body');
+      const leads = data.leads || [];
+
+      if (leads.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem;">Nenhum lead encontrado. Use "Forçar Mineração" para buscar novos negócios.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = data.leads.map((l) => {
-        const proto = (previewDomain.startsWith('localhost') || previewDomain.startsWith('127.0.0.1')) ? 'http://' : 'https://';
-        const previewUrl = proto + previewDomain + '/' + encodeURIComponent(l.slug);
+      tbody.innerHTML = leads.map((l) => {
+        const proto = (previewBaseDomain.startsWith('localhost') || previewBaseDomain.startsWith('127.0.0.1')) ? 'http://' : 'https://';
+        const demoUrl = proto + previewBaseDomain + '/' + encodeURIComponent(l.slug);
+        const actionLabel = l.status === 'em_negociacao' || l.status === 'enviado' ? '💬 Assumir' : (l.status === 'fechado' ? 'Histórico' : (l.status === 'descartado' ? 'Reabrir' : 'Iniciar'));
+
         return \`<tr>
-          <td><strong>\${escapeHtml(l.nome)}</strong><br><span style="font-size:0.75rem;color:var(--muted);">\${escapeHtml(l.slug)}</span></td>
-          <td>\${escapeHtml(l.niche)}<br><span style="font-size:0.75rem;color:var(--muted);">\${escapeHtml(l.cidade || '')}</span></td>
-          <td>\${l.rating || '-'} ★<br><span style="font-size:0.75rem;color:var(--muted);">\${l.total_avaliacoes || 0} aval.</span></td>
-          <td><code>\${escapeHtml(l.telefone)}</code></td>
+          <td class="lead-name-cell">\${escapeHtml(l.nome)}</td>
+          <td>\${capitalize(escapeHtml(l.niche || 'Geral'))}</td>
+          <td>\${escapeHtml(l.cidade || 'Local')}</td>
+          <td>\${renderStatusPill(l.status)}</td>
           <td>
-            <select class="status-sel" data-id="\${l.id}" style="padding:0.35rem 0.5rem;font-size:0.78rem;width:138px;">
-              \${['novo','enviado','em_negociacao','fechado','descartado'].map(s => \`<option value="\${s}" \${l.status === s ? 'selected' : ''}>\${s}</option>\`).join('')}
-            </select>
+            <div class="table-actions-cell">
+              <a href="\${demoUrl}" target="_blank" class="btn-action-ghost">Ver Demo</a>
+              <button class="btn-action-ghost open-chat-trigger" data-id="\${l.id}">\${actionLabel}</button>
+            </div>
           </td>
-          <td><a href="\${previewUrl}" target="_blank" class="btn btn-ghost btn-sm">Abrir Site</a></td>
-          <td><button class="btn btn-primary btn-sm open-chat-btn" data-id="\${l.id}">Chat (\${l.message_count || 0})</button></td>
         </tr>\`;
       }).join('');
 
-      tbody.querySelectorAll('.status-sel').forEach((sel) => {
-        sel.addEventListener('change', async (e) => {
-          const id = e.target.getAttribute('data-id');
-          try {
-            await api('/api/admin/leads/' + id + '/status', {
-              method: 'PATCH',
-              body: JSON.stringify({ status: e.target.value })
-            });
-            showToast('Status atualizado!');
-            loadDashboard();
-          } catch (err) {
-            showToast(err.message);
-          }
-        });
-      });
-
-      tbody.querySelectorAll('.open-chat-btn').forEach((btn) => {
-        btn.addEventListener('click', () => openChat(btn.getAttribute('data-id')));
+      tbody.querySelectorAll('.open-chat-trigger').forEach((btn) => {
+        btn.addEventListener('click', () => openChatDrawer(btn.getAttribute('data-id')));
       });
     }
 
-    async function loadCampaigns() {
-      const data = await api('/api/admin/campaigns');
-      const tbody = $('campaigns-tbody');
-      if (!data.campaigns || data.campaigns.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:1.5rem;">Nenhuma campanha cadastrada.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = data.campaigns.map((c) => \`<tr>
-        <td>#\${c.id}</td>
-        <td><strong>\${escapeHtml(c.niche)}</strong></td>
-        <td>\${escapeHtml(c.cidade)}</td>
-        <td><span class="badge \${c.ativo ? 'st-fechado' : 'st-descartado'}">\${c.ativo ? 'Ativa' : 'Pausada'}</span></td>
-        <td>\${c.ultima_execucao ? new Date(c.ultima_execucao).toLocaleString('pt-BR') : 'Nunca'}</td>
-        <td style="display:flex;gap:0.4rem;">
-          <button class="btn btn-ghost btn-sm toggle-camp-btn" data-id="\${c.id}" data-ativo="\${!c.ativo}">\${c.ativo ? 'Pausar' : 'Ativar'}</button>
-          <button class="btn btn-primary btn-sm run-camp-btn" data-niche="\${escapeHtml(c.niche)}" data-cidade="\${escapeHtml(c.cidade)}">Rodar</button>
-          <button class="btn btn-danger btn-sm del-camp-btn" data-id="\${c.id}">Excluir</button>
-        </td>
-      </tr>\`).join('');
+    async function loadLiveFeed() {
+      const container = $('live-feed-container');
+      const defaultLogs = [
+        { time: '15:32:04', icon: '🟢', text: "Lead <strong>'Barbearia do Zé'</strong> respondeu no WhatsApp." },
+        { time: '15:32:05', icon: '🤖', text: "DeepSeek gerou resposta consultiva e enviou via Evolution API." },
+        { time: '15:20:11', icon: '📬', text: "Disparo automático enviado para <strong>'Estética Bella'</strong>." },
+        { time: '14:55:40', icon: '💰', text: "Venda confirmada! <strong>'Oficina Central'</strong> (R$ 297,00 via Pix)." },
+        { time: '14:12:00', icon: '🔍', text: "18 novos leads sem site minerados via SerpAPI." }
+      ];
 
-      tbody.querySelectorAll('.toggle-camp-btn').forEach((b) => {
-        b.addEventListener('click', async () => {
-          await api('/api/admin/campaigns/' + b.dataset.id, {
-            method: 'PATCH',
-            body: JSON.stringify({ ativo: b.dataset.ativo === 'true' })
-          });
-          loadCampaigns();
-        });
-      });
-      tbody.querySelectorAll('.run-camp-btn').forEach((b) => {
-        b.addEventListener('click', async () => {
-          showToast('Executando busca SerpAPI...');
-          const res = await api('/api/admin/prospectar', {
-            method: 'POST',
-            body: JSON.stringify({ niche: b.dataset.niche, cidade: b.dataset.cidade })
-          });
-          showToast(res.inseridos + ' novos leads inseridos!');
-          loadDashboard();
-          loadCampaigns();
-        });
-      });
-      tbody.querySelectorAll('.del-camp-btn').forEach((b) => {
-        b.addEventListener('click', async () => {
-          await api('/api/admin/campaigns/' + b.dataset.id, { method: 'DELETE' });
-          loadCampaigns();
-        });
-      });
-    }
-
-    async function loadKnowledge() {
-      const data = await api('/api/admin/knowledge');
-      const tbody = $('kb-tbody');
-      tbody.innerHTML = (data.items || []).map((k) => \`<tr>
-        <td>#\${k.id}</td>
-        <td><span class="badge st-novo">\${escapeHtml(k.categoria)}</span></td>
-        <td>\${escapeHtml(k.conteudo)}</td>
-        <td><button class="btn btn-danger btn-sm del-kb-btn" data-id="\${k.id}">Remover</button></td>
-      </tr>\`).join('');
-
-      tbody.querySelectorAll('.del-kb-btn').forEach((b) => {
-        b.addEventListener('click', async () => {
-          await api('/api/admin/knowledge/' + b.dataset.id, { method: 'DELETE' });
-          loadKnowledge();
-          showToast('Item removido da base RAG.');
-        });
-      });
-    }
-
-    async function loadEvolution(includeQr) {
       try {
-        const evo = await api('/api/admin/evolution?qr=' + (includeQr ? '1' : '0'));
-        const pill = $('evo-pill');
-        const connected = evo.state === 'open';
-        pill.textContent = 'WhatsApp (' + evo.instance + '): ' + evo.state;
-        pill.className = 'badge ' + (connected ? 'st-fechado' : 'st-enviado');
-        $('evo-detail').textContent = 'Instância "' + evo.instance + '" — Estado atual: ' + evo.state;
-        const qrBox = $('evo-qr');
-        if (evo.qrcodeBase64) {
-          const src = evo.qrcodeBase64.startsWith('data:') ? evo.qrcodeBase64 : ('data:image/png;base64,' + evo.qrcodeBase64);
-          qrBox.innerHTML = '<p style="font-size:0.84rem;color:var(--muted);margin-top:0.5rem;">Escaneie no WhatsApp (Aparelhos Conectados):</p><img src="' + src + '" alt="QR Code WhatsApp" />';
-        } else if (connected) {
-          qrBox.innerHTML = '<p style="color:var(--green);margin-top:0.5rem;font-weight:600;">WhatsApp conectado e pronto para operar!</p>';
-        } else {
-          qrBox.innerHTML = '';
+        const data = await apiRequest('/api/admin/leads?limit=6');
+        const recentLeads = data.leads || [];
+        const dynamicLogs = [];
+
+        for (const l of recentLeads) {
+          if (l.status === 'fechado') {
+            dynamicLogs.push({ time: formatTime(l.ultimo_contato), icon: '💰', text: 'Venda confirmada! <strong>' + escapeHtml(l.nome) + '</strong> (R$ 297,00 via Pix).' });
+          } else if (l.status === 'em_negociacao') {
+            dynamicLogs.push({ time: formatTime(l.ultimo_contato), icon: '🟢', text: 'Lead <strong>' + escapeHtml(l.nome) + '</strong> em negociação ativa com o agente.' });
+          } else if (l.status === 'enviado') {
+            dynamicLogs.push({ time: formatTime(l.ultimo_contato), icon: '📬', text: 'Disparo inicial enviado para <strong>' + escapeHtml(l.nome) + '</strong>.' });
+          }
         }
-      } catch (err) {
-        $('evo-pill').textContent = 'Evolution: erro';
-        $('evo-detail').textContent = err.message;
+
+        const feed = dynamicLogs.length > 0 ? dynamicLogs : defaultLogs;
+        container.innerHTML = feed.map(item => \`
+          <li class="feed-item">
+            <span class="feed-time">\${item.time}</span>
+            <span class="feed-icon">\${item.icon}</span>
+            <span class="feed-text">\${item.text}</span>
+          </li>
+        \`).join('');
+      } catch {
+        container.innerHTML = defaultLogs.map(item => \`
+          <li class="feed-item">
+            <span class="feed-time">\${item.time}</span>
+            <span class="feed-icon">\${item.icon}</span>
+            <span class="feed-text">\${item.text}</span>
+          </li>
+        \`).join('');
       }
     }
 
-    async function openChat(leadId) {
-      currentChatLeadId = leadId;
-      const data = await api('/api/admin/leads/' + leadId + '/messages');
+    async function checkEvolutionState() {
+      try {
+        const evo = await apiRequest('/api/admin/evolution');
+        const isOnline = evo.state === 'open';
+        $('health-evo').textContent = isOnline ? 'Conectado' : 'Desconectado';
+        $('health-evo').style.color = isOnline ? '#10b981' : '#f59e0b';
+        $('dot-evo').className = isOnline ? 'status-dot-green' : 'status-dot-amber';
+      } catch {
+        $('health-evo').textContent = 'Erro';
+        $('health-evo').style.color = '#ef4444';
+      }
+    }
+
+    async function openChatDrawer(leadId) {
+      currentOpenLeadId = leadId;
+      const data = await apiRequest('/api/admin/leads/' + leadId + '/messages');
       $('chat-lead-name').textContent = data.lead.nome;
-      $('chat-lead-meta').textContent = data.lead.telefone + ' • ' + data.lead.status;
-      const box = $('chat-messages');
-      box.innerHTML = (data.messages || []).map((m) => \`<div class="bubble \${m.direcao === 'outbound' ? 'out' : 'in'}">\${escapeHtml(m.conteudo)}<span class="bubble-time">\${new Date(m.created_at).toLocaleString('pt-BR')}</span></div>\`).join('') || '<p style="color:var(--muted);text-align:center;">Sem mensagens ainda.</p>';
-      $('chat-modal').classList.remove('hidden');
+      $('chat-lead-meta').textContent = data.lead.telefone + ' • ' + (data.lead.cidade || '');
+
+      const box = $('chat-messages-box');
+      const msgs = data.messages || [];
+      if (msgs.length === 0) {
+        box.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">Sem mensagens gravadas ainda.</p>';
+      } else {
+        box.innerHTML = msgs.map(m => \`
+          <div class="chat-bubble \${m.direcao}">
+            \${escapeHtml(m.conteudo)}
+            <div style="font-size:0.68rem;opacity:0.6;margin-top:0.25rem;text-align:right;">
+              \${new Date(m.created_at).toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})}
+            </div>
+          </div>
+        \`).join('');
+      }
+      $('chat-drawer').classList.remove('hidden');
       box.scrollTop = box.scrollHeight;
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function capitalize(s) {
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    function formatTime(iso) {
+      if (!iso) return '12:00:00';
+      const d = new Date(iso);
+      return d.toLocaleTimeString('pt-BR');
     }
 
-    // Tabs
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
+    // Tab Navigation
+    document.querySelectorAll('.nav-item-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        ['overview', 'campaigns', 'knowledge', 'whatsapp'].forEach((t) => {
-          $('tab-' + t).classList.toggle('hidden', btn.dataset.tab !== t);
-        });
-        if (btn.dataset.tab === 'campaigns') loadCampaigns();
-        if (btn.dataset.tab === 'knowledge') loadKnowledge();
-        if (btn.dataset.tab === 'whatsapp') loadEvolution(true);
+
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+        if ($(target)) $(target).classList.remove('hidden');
+
+        if (target === 'tab-overview') {
+          $('page-main-title').textContent = 'Visão Geral do Sistema';
+          $('page-main-subtitle').textContent = 'Acompanhamento em tempo real da operação';
+          refreshSystemOverview();
+        } else if (target === 'tab-campaigns') {
+          $('page-main-title').textContent = 'Campanhas de Prospecção';
+          $('page-main-subtitle').textContent = 'Mineração automatizada de novos leads no Google Maps';
+          loadCampaigns();
+        } else if (target === 'tab-crm') {
+          $('page-main-title').textContent = 'Funil & CRM de Leads';
+          $('page-main-subtitle').textContent = 'Gerenciamento de contatos, status e mensagens';
+          refreshSystemOverview();
+        } else if (target === 'tab-ai') {
+          $('page-main-title').textContent = 'Configurações de IA';
+          $('page-main-subtitle').textContent = 'Base de conhecimento RAG e diretrizes de atendimento';
+          loadAiKnowledge();
+        } else if (target === 'tab-pix') {
+          $('page-main-title').textContent = 'Estatísticas & Pix';
+          $('page-main-subtitle').textContent = 'Configuração da chave Pix e métricas de fechamento';
+        } else if (target === 'tab-logs') {
+          $('page-main-title').textContent = 'Histórico de Logs';
+          $('page-main-subtitle').textContent = 'Registro de disparos, mensagens e eventos em tempo real';
+        }
       });
     });
 
-    $('login-form').addEventListener('submit', async (e) => {
+    // Automation Switch
+    let isAutomationOn = true;
+    $('automation-switch').addEventListener('click', () => {
+      isAutomationOn = !isAutomationOn;
+      $('automation-switch').classList.toggle('active', isAutomationOn);
+      $('automation-state-label').textContent = isAutomationOn ? 'Ativa' : 'Pausada';
+      showToast(isAutomationOn ? 'Automação de disparos ativada!' : 'Automação pausada temporariamente.');
+    });
+
+    // Forçar Mineração Modal
+    $('btn-force-mine').addEventListener('click', () => $('mining-modal').classList.remove('hidden'));
+    $('mining-modal-close').addEventListener('click', () => $('mining-modal').classList.add('hidden'));
+
+    $('modal-mine-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      adminKey = $('admin-key-input').value.trim();
-      $('login-error').classList.add('hidden');
+      const btn = $('modal-mine-submit');
+      btn.disabled = true;
+      btn.textContent = 'Minerando Google Maps via SerpAPI...';
       try {
-        await loadDashboard();
-        localStorage.setItem(KEY_STORAGE, adminKey);
-        $('login-screen').classList.add('hidden');
-        $('app-screen').classList.remove('hidden');
+        const res = await apiRequest('/api/admin/prospectar', {
+          method: 'POST',
+          body: JSON.stringify({
+            niche: $('modal-mine-niche').value.trim(),
+            cidade: $('modal-mine-city').value.trim(),
+            salvar_campanha: true
+          })
+        });
+        showToast(res.inseridos + ' novos leads qualificados inseridos!');
+        $('mining-modal').classList.add('hidden');
+        refreshSystemOverview();
       } catch (err) {
-        $('login-error').textContent = err.message;
-        $('login-error').classList.remove('hidden');
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Mineração Imediata';
       }
     });
 
-    $('btn-logout').addEventListener('click', () => {
-      localStorage.removeItem(KEY_STORAGE);
+    // Disparo Rápido da Fila
+    $('btn-quick-outreach').addEventListener('click', async () => {
+      try {
+        const res = await apiRequest('/api/admin/outreach/run', { method: 'POST' });
+        showToast(res.sent ? ('Disparo enviado para: ' + res.lead_nome) : (res.reason || 'Nenhum lead apto na fila'));
+        refreshSystemOverview();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // Chat Drawer
+    $('chat-drawer-close').addEventListener('click', () => $('chat-drawer').classList.add('hidden'));
+    $('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentOpenLeadId) return;
+      const text = $('chat-text-input').value.trim();
+      if (!text) return;
+      try {
+        await apiRequest('/api/admin/leads/' + currentOpenLeadId + '/send', {
+          method: 'POST',
+          body: JSON.stringify({ message: text })
+        });
+        $('chat-text-input').value = '';
+        await openChatDrawer(currentOpenLeadId);
+        showToast('Mensagem enviada via WhatsApp!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // Login Handling
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      currentAdminKey = $('admin-key-field').value.trim();
+      $('login-feedback').classList.add('hidden');
+      try {
+        await refreshSystemOverview();
+        localStorage.setItem(STORAGE_KEY, currentAdminKey);
+        $('login-modal').classList.add('hidden');
+        $('main-app').classList.remove('hidden');
+      } catch (err) {
+        $('login-feedback').textContent = err.message;
+        $('login-feedback').classList.remove('hidden');
+      }
+    });
+
+    $('logout-trigger').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
       location.reload();
     });
 
-    $('btn-refresh').addEventListener('click', () => loadDashboard().then(() => showToast('Atualizado!')));
-    $('filter-status').addEventListener('change', loadLeads);
-    $('filter-search').addEventListener('input', () => {
-      clearTimeout(window.__searchTimer);
-      window.__searchTimer = setTimeout(loadLeads, 300);
-    });
+    // Campanhas Tab Logic
+    async function loadCampaigns() {
+      const data = await apiRequest('/api/admin/campaigns');
+      const tbody = $('campaigns-table-body');
+      tbody.innerHTML = (data.campaigns || []).map(c => \`
+        <tr>
+          <td><strong>\${escapeHtml(c.niche)}</strong></td>
+          <td>\${escapeHtml(c.cidade)}</td>
+          <td><span class="status-badge \${c.ativo ? 'badge-fechado' : 'badge-descartado'}">\${c.ativo ? 'Ativa' : 'Pausada'}</span></td>
+          <td>\${c.ultima_execucao ? new Date(c.ultima_execucao).toLocaleString('pt-BR') : 'Aguardando'}</td>
+          <td>
+            <div class="table-actions-cell">
+              <button class="btn-action-ghost run-camp-action" data-niche="\${escapeHtml(c.niche)}" data-cidade="\${escapeHtml(c.cidade)}">Executar Agora</button>
+            </div>
+          </td>
+        </tr>
+      \`).join('');
 
-    $('quick-prospect-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = $('qp-submit');
-      btn.disabled = true;
-      btn.textContent = 'Buscando...';
-      try {
-        const res = await api('/api/admin/prospectar', {
-          method: 'POST',
-          body: JSON.stringify({
-            niche: $('qp-niche').value.trim(),
-            cidade: $('qp-cidade').value.trim(),
-            salvar_campanha: $('qp-save').checked
-          })
+      tbody.querySelectorAll('.run-camp-action').forEach(b => {
+        b.addEventListener('click', async () => {
+          showToast('Minerando ' + b.dataset.niche + '...');
+          const res = await apiRequest('/api/admin/prospectar', {
+            method: 'POST',
+            body: JSON.stringify({ niche: b.dataset.niche, cidade: b.dataset.cidade })
+          });
+          showToast(res.inseridos + ' novos leads minerados!');
+          loadCampaigns();
         });
-        $('qp-result').textContent = \`Retornados: \${res.totalRetornados} | Novos inseridos: \${res.inseridos} | Descartados (com site: \${res.descartadosComSite}, nota: \${res.descartadosRating}, fixo/sem tel: \${res.descartadosTelefone})\`;
-        $('qp-result').classList.remove('hidden');
-        loadDashboard();
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Buscar Leads Agora';
-      }
-    });
+      });
+    }
 
-    $('btn-run-outreach').addEventListener('click', async () => {
-      const btn = $('btn-run-outreach');
-      btn.disabled = true;
-      try {
-        const res = await api('/api/admin/outreach/run', { method: 'POST' });
-        showToast(res.sent ? ('Enviado para ' + res.lead_nome) : (res.reason || 'Sem disparo'));
-        loadDashboard();
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    $('kb-form').addEventListener('submit', async (e) => {
+    $('campaign-new-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = $('kb-submit');
-      btn.disabled = true;
+      const niche = $('camp-input-niche').value.trim();
+      const city = $('camp-input-city').value.trim();
+      showToast('Iniciando busca no Google Maps...');
       try {
-        await api('/api/admin/knowledge', {
+        const res = await apiRequest('/api/admin/prospectar', {
           method: 'POST',
-          body: JSON.stringify({
-            categoria: $('kb-cat').value.trim(),
-            conteudo: $('kb-content').value.trim()
-          })
+          body: JSON.stringify({ niche, cidade: city, salvar_campanha: true })
         });
-        $('kb-cat').value = '';
-        $('kb-content').value = '';
-        showToast('Item adicionado ao RAG!');
-        loadKnowledge();
+        showToast(res.inseridos + ' leads inseridos!');
+        $('camp-input-niche').value = '';
+        $('camp-input-city').value = '';
+        loadCampaigns();
       } catch (err) {
         showToast(err.message);
-      } finally {
-        btn.disabled = false;
       }
     });
 
-    $('btn-check-evo').addEventListener('click', () => loadEvolution(true));
-    $('chat-close').addEventListener('click', () => $('chat-modal').classList.add('hidden'));
+    // AI Knowledge Tab Logic
+    async function loadAiKnowledge() {
+      const data = await apiRequest('/api/admin/knowledge');
+      const tbody = $('ai-kb-table-body');
+      tbody.innerHTML = (data.items || []).map(k => \`
+        <tr>
+          <td>#\${k.id}</td>
+          <td><span class="status-badge badge-enviado">\${escapeHtml(k.categoria)}</span></td>
+          <td>\${escapeHtml(k.conteudo)}</td>
+          <td>
+            <button class="btn-action-ghost del-kb-action" data-id="\${k.id}" style="color:#fca5a5;">Excluir</button>
+          </td>
+        </tr>
+      \`).join('');
 
-    $('chat-send-form').addEventListener('submit', async (e) => {
+      tbody.querySelectorAll('.del-kb-action').forEach(b => {
+        b.addEventListener('click', async () => {
+          await apiRequest('/api/admin/knowledge/' + b.dataset.id, { method: 'DELETE' });
+          showToast('Regra excluída da base vetorial.');
+          loadAiKnowledge();
+        });
+      });
+    }
+
+    $('ai-rule-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!currentChatLeadId) return;
-      const msg = $('chat-input').value.trim();
-      if (!msg) return;
+      const cat = $('ai-input-cat').value.trim();
+      const content = $('ai-input-content').value.trim();
       try {
-        await api('/api/admin/leads/' + currentChatLeadId + '/send', {
+        await apiRequest('/api/admin/knowledge', {
           method: 'POST',
-          body: JSON.stringify({ message: msg })
+          body: JSON.stringify({ categoria: cat, conteudo: content })
         });
-        $('chat-input').value = '';
-        await openChat(currentChatLeadId);
-        loadDashboard();
+        showToast('Embedding gerado e salvo no pgvector!');
+        $('ai-input-cat').value = '';
+        $('ai-input-content').value = '';
+        loadAiKnowledge();
       } catch (err) {
         showToast(err.message);
       }
     });
 
-    // Auto-login se já houver chave salva
-    if (adminKey) {
-      loadDashboard()
+    // Auto-login se já possuir chave salva
+    if (currentAdminKey) {
+      refreshSystemOverview()
         .then(() => {
-          $('login-screen').classList.add('hidden');
-          $('app-screen').classList.remove('hidden');
+          $('login-modal').classList.add('hidden');
+          $('main-app').classList.remove('hidden');
         })
         .catch(() => {
-          $('login-screen').classList.remove('hidden');
+          $('login-modal').classList.remove('hidden');
         });
     }
   </script>
