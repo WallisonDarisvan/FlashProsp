@@ -14,6 +14,15 @@ export interface LeadPayload {
     coordenadas?: { lat: number; lng: number } | null;
   } | null;
   status: string;
+  site_payload?: {
+    template_id?: string;
+    accent_color?: string;
+    headline?: string;
+    subheadline?: string;
+    sobre_nos?: string;
+    servicos?: Array<{ title: string; description: string; highlight?: string }>;
+    faq?: Array<{ pergunta: string; resposta: string }>;
+  } | null;
 }
 
 export interface NicheServiceItem {

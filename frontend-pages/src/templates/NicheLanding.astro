@@ -9,6 +9,21 @@ const { lead } = Astro.props;
 const theme = resolveNicheTheme(lead.niche);
 const p = theme.palette;
 
+// Suporte dinâmico ao site_payload gerado pela IA (Etapa 2)
+const sitePayload = lead.site_payload;
+const dynamicPrimary = sitePayload?.accent_color || p.primary;
+const heroHeadline = sitePayload?.headline || lead.nome;
+const heroSubheadline = sitePayload?.subheadline || theme.subheadline;
+const sobreNosText = sitePayload?.sobre_nos || null;
+const servicesList = sitePayload?.servicos && sitePayload.servicos.length > 0
+  ? sitePayload.servicos.map((s) => ({
+      title: s.title,
+      description: s.description,
+      highlight: s.highlight || 'Destaque',
+    }))
+  : theme.services;
+const faqList = sitePayload?.faq && sitePayload.faq.length > 0 ? sitePayload.faq : [];
+
 const ratingFormatted = lead.rating ? Number(lead.rating).toFixed(1) : '4.9';
 const reviewsCount = lead.total_avaliacoes ?? 0;
 const horarios = lead.dados_extras?.horarios ?? [];
@@ -45,7 +60,7 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
         surfaceAlt: p.surfaceAlt,
         text: p.text,
         textMuted: p.textMuted,
-        primary: p.primary,
+        primary: dynamicPrimary,
         primaryText: p.primaryText,
         accent: p.accent,
         border: p.border,
@@ -516,12 +531,12 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
             {reviewsCount > 0 && <span>• {reviewsCount} avaliações reais</span>}
           </div>
 
-          <h1>{lead.nome}</h1>
+          <h1>{heroHeadline}</h1>
           <p class="hero-tagline">
             {theme.tagline}
             {locationLine ? ` em ${locationLine}` : ''}
           </p>
-          <p class="hero-sub">{theme.subheadline}</p>
+          <p class="hero-sub">{heroSubheadline}</p>
 
           <div class="hero-actions">
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
@@ -537,6 +552,17 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
         </div>
       </section>
 
+      {sobreNosText && (
+        <section class="section" style="padding-top: 3rem; padding-bottom: 1.5rem;">
+          <div class="container" style="max-width: 800px; text-align: center;">
+            <span class="eyebrow">Sobre Nós</span>
+            <p style="font-size: 1.12rem; line-height: 1.7; color: var(--text); margin-top: 0.75rem;">
+              {sobreNosText}
+            </p>
+          </div>
+        </section>
+      )}
+
       <section id="servicos" class="section">
         <div class="container">
           <div class="section-header">
@@ -547,7 +573,7 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
 
           <div class="services-grid">
             {
-              theme.services.map((service) => (
+              servicesList.map((service) => (
                 <article class="card">
                   <div>
                     <span class="card-badge">{service.highlight}</span>
@@ -588,6 +614,26 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
           </div>
         </div>
       </section>
+
+      {faqList.length > 0 && (
+        <section id="faq" class="section">
+          <div class="container">
+            <div class="section-header">
+              <span class="eyebrow">Dúvidas Frequentes</span>
+              <h2>Perguntas Comuns</h2>
+              <p>Tire suas dúvidas rápidas sobre nosso atendimento e serviços.</p>
+            </div>
+            <div style="display: grid; gap: 1rem; max-width: 800px; margin: 0 auto;">
+              {faqList.map((f) => (
+                <div class="card" style="padding: 1.5rem;">
+                  <h3 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--primary);">{f.pergunta}</h3>
+                  <p style="font-size: 0.95rem; margin-bottom: 0;">{f.resposta}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section id="localizacao" class="section">
         <div class="container">

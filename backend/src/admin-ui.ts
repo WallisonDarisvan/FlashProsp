@@ -8,7 +8,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flash Engine — Visão Geral do Sistema</title>
+  <title>Flash Engine — Plataforma B2B Autônoma</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -48,7 +48,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     }
 
     a { color: inherit; text-decoration: none; }
-    button, input, select { font-family: inherit; }
+    button, input, select, textarea { font-family: inherit; }
     .hidden { display: none !important; }
 
     /* Login Screen */
@@ -82,7 +82,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 
     /* Sidebar */
     .sidebar {
-      width: 250px;
+      width: 260px;
       background: var(--sidebar-bg);
       border-right: 1px solid var(--border-color);
       display: flex;
@@ -125,6 +125,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       flex-direction: column;
       gap: 0.45rem;
       flex: 1;
+      overflow-y: auto;
     }
     .nav-item-btn {
       display: flex;
@@ -136,7 +137,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -249,67 +250,72 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 
     .header-status-group {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 1.8rem;
+      gap: 1.5rem;
+      flex-wrap: wrap;
     }
 
-    /* Automation Toggle */
+    /* Automation Switch */
     .automation-toggle-wrap {
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
     }
     .automation-label-small {
-      font-size: 0.74rem;
-      color: var(--text-muted);
+      font-size: 0.72rem;
       font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
     .toggle-control {
       display: flex;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.65rem;
     }
     .switch-ui {
-      position: relative;
       width: 44px;
       height: 24px;
       background: #1e293b;
       border-radius: 999px;
+      position: relative;
       cursor: pointer;
-      transition: background 0.2s;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border-color);
+      transition: all 0.2s ease;
     }
     .switch-ui.active {
       background: #10b981;
+      box-shadow: 0 0 12px var(--green-glow);
     }
     .switch-handle {
-      position: absolute;
-      top: 2px;
-      left: 2px;
       width: 18px;
       height: 18px;
       background: #ffffff;
       border-radius: 50%;
-      transition: transform 0.2s;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s ease;
     }
     .switch-ui.active .switch-handle {
       transform: translateX(20px);
     }
     .switch-state-text {
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       font-weight: 600;
       color: #e2e8f0;
     }
 
-    /* Service Status Indicators */
+    /* Health Monitors */
     .service-health-group {
       display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.78rem;
-      color: #cbd5e1;
+      gap: 1rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
     }
     .service-indicator {
       display: flex;
@@ -317,140 +323,103 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       gap: 0.4rem;
     }
     .status-dot-green {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: #10b981;
-      box-shadow: 0 0 8px #10b981;
-      display: inline-block;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
     }
     .status-dot-amber {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: #f59e0b;
-      box-shadow: 0 0 8px #f59e0b;
-      display: inline-block;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
     }
 
-    /* Primary Action Buttons in Header */
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-    }
     .btn-mine-primary {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-      border: 1px solid rgba(147, 197, 253, 0.35);
+      gap: 0.55rem;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
       color: #ffffff;
-      padding: 0.68rem 1.25rem;
-      border-radius: 12px;
-      font-size: 0.86rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
       font-weight: 700;
+      font-size: 0.88rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 12px;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
       transition: all 0.18s ease;
     }
     .btn-mine-primary:hover {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
       transform: translateY(-1px);
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
-      filter: brightness(1.08);
-    }
-    .user-header-avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 0.82rem;
-      color: #38bdf8;
     }
 
-    /* Top 4 KPI Metrics Row */
+    /* KPI Row Grid */
     .kpi-row-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 1.25rem;
       margin-bottom: 2rem;
     }
     .kpi-card {
       background: var(--card-bg);
       border: 1px solid var(--border-color);
-      border-radius: 18px;
-      padding: 1.35rem 1.45rem;
-      position: relative;
+      border-radius: 20px;
+      padding: 1.4rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 125px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
     }
     .kpi-card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
+      margin-bottom: 0.65rem;
     }
     .kpi-card-title {
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--text-muted);
     }
     .kpi-badge-pill {
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       font-weight: 700;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
       padding: 0.2rem 0.55rem;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.15);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.25);
     }
     .kpi-main-number {
-      font-size: 2.15rem;
+      font-size: 1.95rem;
       font-weight: 800;
       color: #ffffff;
-      margin: 0.35rem 0 0.15rem;
-      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 0.45rem;
     }
     .kpi-subtext-muted {
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
-
-    /* Progress bar in Card 2 */
     .progress-bar-wrap {
       width: 100%;
       height: 6px;
-      background: rgba(255, 255, 255, 0.08);
+      background: #1e293b;
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 0.5rem;
+      margin-top: 0.55rem;
     }
     .progress-bar-fill {
       height: 100%;
-      background: linear-gradient(90deg, #06b6d4, #00e5ff);
+      background: var(--cyan-accent);
       box-shadow: 0 0 10px var(--cyan-glow);
       border-radius: 999px;
-      transition: width 0.3s ease;
     }
 
-    /* Sparkline SVG in Card 1 */
-    .sparkline-svg {
-      width: 100%;
-      height: 28px;
-      overflow: visible;
-      margin-top: 0.25rem;
-    }
-
-    /* Main Section: 2 Columns (CRM Table & Live Feed) */
+    /* 2 Columns: CRM Table & Live Feed */
     .dashboard-grid-columns {
       display: grid;
       grid-template-columns: 1fr;
@@ -462,7 +431,6 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       }
     }
 
-    /* CRM Table Card */
     .crm-card {
       background: var(--card-bg);
       border: 1px solid var(--border-color);
@@ -482,7 +450,6 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       color: #ffffff;
     }
 
-    /* CRM Table Styling */
     .crm-table-wrapper {
       overflow-x: auto;
     }
@@ -498,17 +465,15 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       font-weight: 700;
       color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
       border-bottom: 1px solid var(--border-color);
     }
     .crm-table td {
-      padding: 0.95rem 0.85rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      vertical-align: middle;
-      color: #e2e8f0;
+      padding: 0.85rem;
+      border-bottom: 1px solid var(--border-subtle);
+      color: #cbd5e1;
     }
     .crm-table tr:hover td {
-      background: rgba(255, 255, 255, 0.025);
+      background: rgba(255, 255, 255, 0.02);
     }
     .lead-name-cell {
       font-weight: 700;
@@ -519,49 +484,26 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     .status-badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      padding: 0.26rem 0.7rem;
+      padding: 0.25rem 0.65rem;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      white-space: nowrap;
     }
-    .badge-negociacao {
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.3);
-    }
+    .badge-negociacao { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-enviado { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-fechado { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-novo { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.25); }
+    .badge-descartado { background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); }
+    .badge-transbordo { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
     .badge-ia-ativa {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.18rem 0.5rem;
-      border-radius: 6px;
+      display: inline-block;
       font-size: 0.68rem;
-      font-weight: 700;
-      background: rgba(30, 58, 138, 0.6);
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.4);
-      margin-left: 0.35rem;
-    }
-    .badge-enviado {
-      background: rgba(59, 130, 246, 0.16);
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.3);
-    }
-    .badge-fechado {
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-    .badge-novo {
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-    }
-    .badge-descartado {
-      background: rgba(239, 68, 68, 0.15);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.28);
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--cyan-accent);
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      margin-left: 0.4rem;
+      font-weight: 600;
     }
 
     /* Action Buttons in Table */
@@ -571,27 +513,22 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       gap: 0.45rem;
     }
     .btn-action-ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: transparent;
+      border: 1px solid var(--border-color);
       color: #e2e8f0;
-      padding: 0.38rem 0.78rem;
-      border-radius: 8px;
       font-size: 0.78rem;
       font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
       cursor: pointer;
       transition: all 0.15s;
-      white-space: nowrap;
     }
     .btn-action-ghost:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.25);
-      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.2);
     }
 
-    /* Live Feed / Chat Logs Card */
+    /* Live Feed */
     .live-feed-card {
       background: var(--card-bg);
       border: 1px solid var(--border-color);
@@ -628,18 +565,11 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       flex-shrink: 0;
       padding-top: 1px;
     }
-    .feed-icon {
-      flex-shrink: 0;
-      font-size: 0.95rem;
-    }
-    .feed-text {
-      color: #d1d5db;
-    }
-    .feed-text strong {
-      color: #ffffff;
-    }
+    .feed-icon { flex-shrink: 0; font-size: 0.95rem; }
+    .feed-text { color: #d1d5db; }
+    .feed-text strong { color: #ffffff; }
 
-    /* Modal / Drawer for Chat & Mining */
+    /* Modais & Chat */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -653,12 +583,14 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     }
     .modal-content-box {
       width: 100%;
-      max-width: 540px;
+      max-width: 580px;
       background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 20px;
       padding: 2rem;
       box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
     /* Chat Drawer */
@@ -731,11 +663,8 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       font-size: 0.88rem;
       outline: none;
     }
-    .chat-input-text:focus {
-      border-color: var(--cyan-accent);
-    }
+    .chat-input-text:focus { border-color: var(--cyan-accent); }
 
-    /* Common Form Inputs */
     .form-input-control {
       width: 100%;
       background: #0d121c;
@@ -747,52 +676,49 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       outline: none;
       margin-top: 0.35rem;
     }
-    .form-input-control:focus {
-      border-color: var(--cyan-accent);
+    .form-input-control:focus { border-color: var(--cyan-accent); }
+    .form-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
     }
 
-    /* Toast */
-    .toast-popup {
-      position: fixed;
-      bottom: 1.5rem;
-      right: 1.5rem;
-      z-index: 1000;
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #ffffff;
-      padding: 0.85rem 1.35rem;
+    /* Banner info */
+    .info-callout {
+      padding: 1.25rem;
       border-radius: 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      background: rgba(0, 229, 255, 0.05);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      margin-bottom: 1.5rem;
     }
   </style>
 </head>
 <body>
 
-  <!-- LOGIN SCREEN -->
+  <!-- TELA DE LOGIN / AUTENTICAÇÃO -->
   <div id="login-modal" class="login-container">
     <div class="login-box">
-      <div style="display:flex; justify-content:center; margin-bottom: 1.2rem;">
-        <div class="brand-logo-icon" style="width:48px;height:48px;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-          </svg>
-        </div>
+      <div class="brand-logo-icon" style="margin: 0 auto 1.25rem; width: 48px; height: 48px;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
       </div>
-      <h2 style="font-size: 1.45rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Flash Engine</h2>
-      <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1.5rem;">
-        Plataforma Autônoma de Prospecção &amp; Fechamento Comercial
+      <h2 style="font-size: 1.45rem; font-weight: 800; color: #fff; margin-bottom: 0.4rem;">Flash Engine</h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+        Insira a chave de acesso do administrador para gerenciar as 3 etapas autônomas.
       </p>
-      <form id="login-form" style="display: flex; flex-direction: column; gap: 1rem;">
-        <div style="text-align: left;">
-          <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Chave de Acesso (ADMIN_API_KEY)</label>
-          <input id="admin-key-field" type="password" class="form-input-control" placeholder="Cole sua chave administrativa" required />
-        </div>
-        <button type="submit" class="btn-mine-primary" style="justify-content: center; width: 100%; padding: 0.8rem;">
-          Entrar no Sistema
+      <form id="login-form">
+        <input
+          id="admin-key-input"
+          type="password"
+          class="form-input-control"
+          placeholder="Chave de Acesso (ADMIN_API_KEY)"
+          required
+          style="text-align: center; letter-spacing: 0.1em; font-size: 0.95rem; padding: 0.8rem; margin-bottom: 1rem;"
+        />
+        <button type="submit" class="btn-mine-primary" style="width: 100%; justify-content: center; padding: 0.8rem;">
+          Acessar Plataforma
         </button>
-        <p id="login-feedback" class="hidden" style="color: #fca5a5; font-size: 0.82rem; margin-top: 0.2rem;"></p>
       </form>
     </div>
   </div>
@@ -822,38 +748,50 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
           </button>
         </li>
         <li>
-          <button class="nav-item-btn" data-tab="tab-campaigns">
+          <button class="nav-item-btn" data-tab="tab-stage1">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            Campanhas
+            Etapa 1: Mineração &amp; Safras
           </button>
         </li>
         <li>
-          <button class="nav-item-btn" data-tab="tab-crm">
+          <button class="nav-item-btn" data-tab="tab-stage2">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+              <polyline points="2 17 12 22 22 17"/>
+              <polyline points="2 12 12 17 22 12"/>
             </svg>
-            Funil de Leads
+            Etapa 2: Sites Demonstrativos
           </button>
         </li>
         <li>
-          <button class="nav-item-btn" data-tab="tab-ai">
+          <button class="nav-item-btn" data-tab="tab-stage3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            Etapa 3: Disparos &amp; Vendas
+          </button>
+        </li>
+        <li>
+          <button class="nav-item-btn" data-tab="tab-governance">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="3"/>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
-            Configurações de IA
+            Governança da IA
           </button>
         </li>
         <li>
-          <button class="nav-item-btn" data-tab="tab-pix">
+          <button class="nav-item-btn" data-tab="tab-sandbox">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="1" x2="12" y2="23"/>
-              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+              <line x1="8" y1="21" x2="16" y2="21"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
             </svg>
-            Estatísticas &amp; Pix
+            Sandbox de Simulação
           </button>
         </li>
         <li>
@@ -862,7 +800,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
               <circle cx="12" cy="12" r="10"/>
               <polyline points="12 6 12 12 16 14"/>
             </svg>
-            Histórico de Logs
+            Histórico &amp; Auditoria
           </button>
         </li>
       </ul>
@@ -891,7 +829,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       <header class="header-bar">
         <div class="header-titles">
           <h1 id="page-main-title">Visão Geral do Sistema</h1>
-          <p id="page-main-subtitle">Acompanhamento em tempo real da operação</p>
+          <p id="page-main-subtitle">Acompanhamento em tempo real da operação autônoma</p>
         </div>
 
         <div class="header-status-group">
@@ -931,7 +869,6 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
               </svg>
               Forçar Mineração
             </button>
-            <div class="user-header-avatar">W</div>
           </div>
         </div>
       </header>
@@ -948,15 +885,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
               <span id="kpi-leads-today" class="kpi-badge-pill">0 hoje</span>
             </div>
             <div class="kpi-main-number" id="kpi-total-leads">0</div>
-            <svg class="sparkline-svg" viewBox="0 0 120 28" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="cyanLineGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#06b6d4"/>
-                  <stop offset="100%" stop-color="#00e5ff"/>
-                </linearGradient>
-              </defs>
-              <path d="M0,22 Q30,24 50,14 T90,8 T120,4" fill="none" stroke="url(#cyanLineGrad)" stroke-width="2.5" stroke-linecap="round"/>
-            </svg>
+            <div class="kpi-subtext-muted">Empresas qualificadas na base</div>
           </div>
 
           <!-- Card 2 -->
@@ -964,9 +893,9 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
             <div class="kpi-card-head">
               <span class="kpi-card-title">Fila de Disparos</span>
             </div>
-            <div class="kpi-main-number" id="kpi-disparos-ratio">0 / 28</div>
+            <div class="kpi-main-number" id="kpi-disparos-ratio">0 / 20</div>
             <div>
-              <div class="kpi-subtext-muted" id="kpi-disparos-sub">Limite de segurança diário anti-ban</div>
+              <div class="kpi-subtext-muted" id="kpi-disparos-sub">Lote fechado do dia (anti-ban)</div>
               <div class="progress-bar-wrap">
                 <div id="kpi-disparos-bar" class="progress-bar-fill" style="width: 0%;"></div>
               </div>
@@ -979,9 +908,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
               <span class="kpi-card-title">Negociações Ativas</span>
             </div>
             <div class="kpi-main-number" id="kpi-negociacoes">0</div>
-            <div style="display:flex;">
-              <span class="kpi-badge-pill" id="kpi-negociacoes-sub">0 ativas</span>
-            </div>
+            <div class="kpi-subtext-muted" id="kpi-negociacoes-sub">Leads em atendimento consultivo</div>
           </div>
 
           <!-- Card 4 -->
@@ -989,32 +916,32 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
             <div class="kpi-card-head">
               <span class="kpi-card-title">Vendas Fechadas</span>
             </div>
-            <div class="kpi-main-number" id="kpi-vendas-valor" style="color:#ffffff;">R$ 0,00</div>
+            <div class="kpi-main-number" id="kpi-vendas-valor" style="color: #34d399;">R$ 0,00</div>
             <div class="kpi-subtext-muted" id="kpi-vendas-sub">0 conversões de R$ 297</div>
           </div>
         </section>
 
-        <!-- 2 COLUMNS: CRM & LIVE FEED -->
+        <!-- 2 Columns: CRM Table & Live Feed -->
         <section class="dashboard-grid-columns">
 
-          <!-- Left Column: CRM Funil Table -->
+          <!-- Left Column: CRM Funnel Table -->
           <div class="crm-card">
             <div class="crm-card-header">
               <h2 class="crm-card-title">Funil &amp; CRM de Leads</h2>
-              <button id="btn-quick-outreach" class="btn-action-ghost" style="color:#6ee7b7;border-color:rgba(16,185,129,0.3);">
-                ⚡ Disparar 1 Lead da Fila
-              </button>
+              <div style="display:flex; gap:0.5rem;">
+                <input id="crm-search" type="text" class="form-input-control" placeholder="Buscar por nome ou cidade..." style="margin-top:0; width:220px; font-size:0.78rem; padding:0.4rem 0.65rem;" />
+              </div>
             </div>
 
             <div class="crm-table-wrapper">
               <table class="crm-table">
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Cabeçalho</th>
-                    <th>Composição</th>
+                    <th>Empresa</th>
+                    <th>Nicho</th>
+                    <th>Localização</th>
                     <th>Status</th>
-                    <th>Ações:</th>
+                    <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody id="crm-table-body">
@@ -1031,108 +958,353 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
               <li style="text-align:center;color:var(--text-muted);padding:2rem 1rem;font-size:0.84rem;">Nenhuma atividade recente registrada.</li>
             </ul>
           </div>
-              <!-- Logs dinâmicos -->
-            </ul>
-          </div>
 
         </section>
       </div>
 
-      <!-- TAB 2: CAMPANHAS & MINERAÇÃO -->
-      <div id="tab-campaigns" class="tab-pane hidden">
-        <div class="crm-card" style="margin-bottom: 1.5rem;">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Nova Campanha de Mineração (SerpAPI Google Maps)</h2>
-          <form id="campaign-new-form" style="display:grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: flex-end;">
-            <div>
-              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Nicho / Segmento</label>
-              <input id="camp-input-niche" type="text" class="form-input-control" placeholder="Ex: Barbearia, Clínica, Estética" required />
-            </div>
-            <div>
-              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Cidade / Região</label>
-              <input id="camp-input-city" type="text" class="form-input-control" placeholder="Ex: Campina Grande, PB" required />
-            </div>
-            <button type="submit" class="btn-mine-primary" style="height: 42px;">
-              Minerar Agora
-            </button>
-          </form>
+      <!-- TAB 2: ETAPA 1 (MINERAÇÃO & SAFRAS) -->
+      <div id="tab-stage1" class="tab-pane hidden">
+        <div class="info-callout">
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Etapa 1: Mineração Inteligente e Agendamento de Safras</h3>
+          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
+            O agente estrategista via DeepSeek analisa o histórico com quarentena (45-60 dias) e seleciona o par Nicho + Cidade. A varredura SerpApi consome todas as páginas até esgotar, aplica o filtro determinístico celular/nota e o lote de limpeza IA (sem site ou só redes/linktree). Por fim, agrupa em lotes fechados de 20 leads.
+          </p>
         </div>
 
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+          <!-- Estrategista IA -->
+          <div class="crm-card">
+            <h2 class="crm-card-title" style="margin-bottom: 1rem;">1.1 Estrategista de Mercado IA</h2>
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">
+              Solicite à IA a indicação do melhor par Nicho + Cidade do Brasil com base nas pesquisas já esgotadas.
+            </p>
+            <div id="estrategista-result" style="padding: 1rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); margin-bottom: 1rem; font-size: 0.86rem;">
+              <em>Nenhuma recomendação solicitada nesta sessão.</em>
+            </div>
+            <button id="btn-consultar-estrategista" class="btn-mine-primary" style="width: 100%; justify-content: center;">
+              Consultar Próximo Nicho + Cidade
+            </button>
+          </div>
+
+          <!-- Varredura Manual ou Automática -->
+          <div class="crm-card">
+            <h2 class="crm-card-title" style="margin-bottom: 1rem;">1.1 Executar Varredura SerpApi Completa</h2>
+            <form id="form-varredura-manual">
+              <div style="margin-bottom: 0.75rem;">
+                <label class="form-label">Nicho</label>
+                <input id="input-varredura-nicho" type="text" class="form-input-control" placeholder="barbearia | estetica | oficina..." required />
+              </div>
+              <div style="margin-bottom: 1rem;">
+                <label class="form-label">Cidade / Região</label>
+                <input id="input-varredura-cidade" type="text" class="form-input-control" placeholder="Campina Grande, PB" required />
+              </div>
+              <button type="submit" id="btn-executar-varredura" class="btn-mine-primary" style="width: 100%; justify-content: center;">
+                Iniciar Varredura (start = 0, 20, 40...)
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Pipeline de Processamento e Lotes -->
+        <div class="crm-card" style="margin-bottom: 1.5rem;">
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">1.2 e 1.3: Pipeline de Qualificação &amp; Lotes de 20</h2>
+          <div style="display:flex; flex-wrap:wrap; gap: 0.85rem; margin-bottom: 1.25rem;">
+            <button id="btn-filtro-deterministico" class="btn-action-ghost" style="padding:0.6rem 1rem;">
+              1.2 Executar Filtro Determinístico (Celular + Nota)
+            </button>
+            <button id="btn-limpeza-lote" class="btn-action-ghost" style="padding:0.6rem 1rem;">
+              1.2 Pente Fino IA em Lote (Website + SEO)
+            </button>
+            <button id="btn-agendar-lotes" class="btn-mine-primary" style="padding:0.6rem 1rem;">
+              1.3 Agendar Lotes de Exatamente 20 Leads
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabela de Lotes Agendados -->
         <div class="crm-card">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Campanhas Recorrentes Cadastradas</h2>
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Lotes de Safras Enfileirados (20 Leads por Dia)</h2>
           <div class="crm-table-wrapper">
             <table class="crm-table">
               <thead>
                 <tr>
-                  <th>Nicho</th>
-                  <th>Cidade</th>
+                  <th>Código do Lote</th>
+                  <th>Data Agendada</th>
+                  <th>Total de Leads</th>
+                  <th>Disparos Feitos</th>
                   <th>Status</th>
-                  <th>Última Execução</th>
-                  <th>Ações</th>
+                  <th>Healthcheck</th>
                 </tr>
               </thead>
-              <tbody id="campaigns-table-body"></tbody>
+              <tbody id="table-lotes-body">
+                <tr><td colspan="6" style="text-align:center;padding:2rem;">Nenhum lote criado ainda.</td></tr>
+              </tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- TAB 3: CONFIGURAÇÕES DE IA (RAG) -->
-      <div id="tab-ai" class="tab-pane hidden">
+      <!-- TAB 3: ETAPA 2 (SITES DEMONSTRATIVOS) -->
+      <div id="tab-stage2" class="tab-pane hidden">
+        <div class="info-callout">
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Etapa 2: Geração Dinâmica de Sites Demonstrativos</h3>
+          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
+            Para o lote agendado, a IA gera o payload JSON estruturado (headline, sobre nós, serviços, FAQ e accent_color), mescla com os ativos visuais e executa o healthcheck dos 20 links. O lote só muda para <strong>pronto_para_disparo</strong> se os 20 links passarem 100% no teste.
+          </p>
+        </div>
+
         <div class="crm-card" style="margin-bottom: 1.5rem;">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Adicionar Regra / Objeção ao RAG (pgvector 384d)</h2>
-          <form id="ai-rule-form" style="display:grid; grid-template-columns: 1fr 2fr auto; gap: 1rem; align-items: flex-end;">
-            <div>
-              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Categoria da Objeção</label>
-              <input id="ai-input-cat" type="text" class="form-input-control" placeholder="Ex: condicao_pagamento" required />
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Lotes Prontos para Geração de Sites &amp; Healthcheck</h2>
+          <div class="crm-table-wrapper">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Lote</th>
+                  <th>Data</th>
+                  <th>Leads</th>
+                  <th>Status Atual</th>
+                  <th>Ações de Processamento</th>
+                </tr>
+              </thead>
+              <tbody id="stage2-lotes-body">
+                <tr><td colspan="5" style="text-align:center;padding:2rem;">Nenhum lote pendente de processamento.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="healthcheck-results-box" class="crm-card hidden">
+          <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Relatório de Healthcheck dos 20 Links</h2>
+          <div id="healthcheck-summary-text" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 1rem;"></div>
+          <div class="crm-table-wrapper">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Lead</th>
+                  <th>URL</th>
+                  <th>Status HTTP</th>
+                  <th>Nome Renderizado</th>
+                  <th>WhatsApp Válido</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody id="healthcheck-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ETAPA 3 (DISPAROS & VENDAS) -->
+      <div id="tab-stage3" class="tab-pane hidden">
+        <div class="info-callout">
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Etapa 3: Abordagem, Negociação e Fechamento</h3>
+          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
+            Disparos estritamente dentro da janela comercial (09h às 18h) com jitter aleatório entre 12 e 22 minutos por envio e simulação de presença (composing). Respostas com debounce de 7 a 10s, RAG local na matriz de objeções via pgvector, 1 único follow-up leve após 24h e conferência multimodal de comprovante Pix.
+          </p>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+          <div class="crm-card">
+            <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Lote de Hoje (Fila Ativa)</h2>
+            <div id="stage3-lote-info" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 1rem;">
+              Carregando lote do dia...
             </div>
-            <div>
-              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Instrução para o Agente DeepSeek</label>
-              <input id="ai-input-content" type="text" class="form-input-control" placeholder="Ex: Oferecer 50% de entrada (R$ 148,50) e 50% na entrega..." required />
+            <div style="display:flex; gap:0.65rem;">
+              <button id="btn-disparar-proximo" class="btn-mine-primary">
+                Disparar Próximo Lead Agora
+              </button>
+              <button id="btn-followup-manual" class="btn-action-ghost">
+                Executar Follow-up 24h
+              </button>
             </div>
-            <button type="submit" class="btn-mine-primary" style="height: 42px;">
-              Salvar Regra
-            </button>
-          </form>
+          </div>
+
+          <div class="crm-card">
+            <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Janela de Segurança Anti-Ban</h2>
+            <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.5;">
+              - Janela comercial: <strong>09:00 às 18:00</strong> (Horário de Brasília)<br />
+              - Jitter aleatório entre disparos: <strong>12 a 22 minutos</strong><br />
+              - Cota máxima diária: <strong>20 novos envios</strong><br />
+              - Simulação de digitação (composing): <strong>3 a 5 segundos</strong>
+            </p>
+          </div>
         </div>
 
         <div class="crm-card">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Base de Conhecimento Ativa (RAG)</h2>
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Leads do Lote de Hoje</h2>
+          <div class="crm-table-wrapper">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Telefone</th>
+                  <th>Nicho</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="stage3-leads-table">
+                <tr><td colspan="5" style="text-align:center;padding:2rem;">Nenhum lead na fila de hoje.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: GOVERNANÇA DA IA -->
+      <div id="tab-governance" class="tab-pane hidden">
+        <div class="info-callout">
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Módulo de Governança e Configurações Rígidas da IA</h3>
+          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
+            Todas as regras comerciais, travas negativas, gatilhos de transbordo e a Matriz de Objeções são persistidas no PostgreSQL e consultadas em tempo real pela IA.
+          </p>
+        </div>
+
+        <!-- Formulário de Parâmetros Comerciais Rígidos -->
+        <div class="crm-card" style="margin-bottom: 1.5rem;">
+          <h2 class="crm-card-title" style="margin-bottom: 1rem;">1. Parâmetros Comerciais Rígidos &amp; Pix</h2>
+          <form id="governance-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
+            <div>
+              <label class="form-label">Nome do Atendente IA</label>
+              <input id="gov-nome-atendente" type="text" class="form-input-control" required />
+            </div>
+            <div>
+              <label class="form-label">Nome da Marca</label>
+              <input id="gov-nome-marca" type="text" class="form-input-control" required />
+            </div>
+            <div>
+              <label class="form-label">Preço Cheio do Site (R$)</label>
+              <input id="gov-preco-cheio" type="number" step="0.01" class="form-input-control" required />
+            </div>
+            <div>
+              <label class="form-label">Renovação Anual Opcional (R$)</label>
+              <input id="gov-renovacao" type="number" step="0.01" class="form-input-control" required />
+            </div>
+            <div>
+              <label class="form-label">Prazo de Entrega</label>
+              <input id="gov-prazo" type="text" class="form-input-control" required />
+            </div>
+            <div>
+              <label class="form-label">Chave Pix</label>
+              <input id="gov-pix-chave" type="text" class="form-input-control" required />
+            </div>
+            <div>
+              <label class="form-label">Titular Pix</label>
+              <input id="gov-pix-titular" type="text" class="form-input-control" required />
+            </div>
+            <div>
+              <label class="form-label">Instituição Bancária</label>
+              <input id="gov-pix-banco" type="text" class="form-input-control" required />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="form-label">Regra Máxima de Flexibilidade</label>
+              <textarea id="gov-regra-flex" class="form-input-control" rows="2" required></textarea>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="form-label">Gatilhos de Transbordo Humano (separados por vírgula)</label>
+              <input id="gov-transbordo" type="text" class="form-input-control" required />
+            </div>
+            <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+              <button type="submit" class="btn-mine-primary" style="padding:0.75rem 1.5rem;">
+                Salvar Parâmetros de Governança
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Matriz de Objeções (CRUD + Re-vetorização) -->
+        <div class="crm-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.25rem;">
+            <h2 class="crm-card-title">2. Matriz de Objeções &amp; Diretrizes (pgvector 384d)</h2>
+            <div style="display:flex; gap:0.65rem;">
+              <button id="btn-revectorize" class="btn-action-ghost">
+                Re-vetorizar Tudo (pgvector)
+              </button>
+              <button id="btn-nova-objecao" class="btn-mine-primary">
+                + Nova Objeção
+              </button>
+            </div>
+          </div>
+
           <div class="crm-table-wrapper">
             <table class="crm-table">
               <thead>
                 <tr>
                   <th>ID</th>
                   <th>Categoria</th>
-                  <th>Conteúdo</th>
+                  <th>Objeção / Gatilho</th>
+                  <th>Diretriz de Resposta</th>
                   <th>Ações</th>
                 </tr>
               </thead>
-              <tbody id="ai-kb-table-body"></tbody>
+              <tbody id="table-objecoes-body"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- TAB 4: ESTATÍSTICAS & PIX -->
-      <div id="tab-pix" class="tab-pane hidden">
-        <div class="crm-card">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Configurações Comerciais &amp; Pix</h2>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; max-width: 680px;">
-            <div>
-              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Chave Pix Cadastrada</label>
-              <input id="pix-key-val" type="text" class="form-input-control" value="pix@siteflash.com.br" readonly />
+      <!-- TAB 6: SANDBOX DE SIMULAÇÃO -->
+      <div id="tab-sandbox" class="tab-pane hidden">
+        <div class="info-callout">
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Sandbox de Simulação Interativa</h3>
+          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
+            Teste o comportamento da IA, a recuperação da Matriz de Objeções (RAG) e os gatilhos de transbordo em um ambiente seguro sem enviar nenhuma mensagem ao WhatsApp.
+          </p>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+          <!-- Chat Sandbox -->
+          <div class="crm-card" style="display:flex; flex-direction:column; height: 580px;">
+            <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Simulador de Conversa</h2>
+            <div id="sandbox-chat-box" class="chat-messages-container" style="flex:1; border-radius:12px; margin-bottom: 0.75rem;">
+              <div class="chat-bubble outbound">
+                Olá! Sou o Wallison da SiteFlash. Vi que a Barbearia Silva tem ótimas avaliações no Google e preparei uma demonstração de site exclusivo para vocês!
+              </div>
             </div>
-            <div>
-              <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Titular da Conta</label>
-              <input id="pix-owner-val" type="text" class="form-input-control" value="Wallison - SiteFlash" readonly />
+            <form id="sandbox-form" style="display:flex; gap:0.5rem;">
+              <input id="sandbox-input" type="text" class="chat-input-text" placeholder="Digite uma objeção ou pergunta de cliente..." required />
+              <button type="submit" class="btn-mine-primary">Enviar</button>
+            </form>
+          </div>
+
+          <!-- Painel de Inspeção do RAG e Transbordo -->
+          <div class="crm-card" style="overflow-y:auto; max-height: 580px;">
+            <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Inspeção em Tempo Real (RAG + Governança)</h2>
+            <div id="sandbox-inspection-result">
+              <p style="color:var(--text-muted); font-size:0.86rem;">
+                Envie uma mensagem no chat ao lado para ver os trechos recuperados da Matriz de Objeções via pgvector, o cálculo de similaridade e a validação de transbordo.
+              </p>
             </div>
           </div>
-          <div style="margin-top: 1.5rem; padding: 1.25rem; border-radius: 12px; background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.2);">
-            <h3 style="font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 0.35rem;">Regra Comercial Inegociável</h3>
-            <p style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.5;">
-              Valor de venda padrão: <strong>R$ 297 à vista</strong> (domínio .com.br por 1 ano + hospedagem de alta velocidade + botão de WhatsApp).
-              Em caso de negociação firme, o agente DeepSeek oferece <strong>50% de entrada (R$ 148,50)</strong> e 50% na entrega.
-            </p>
+        </div>
+      </div>
+
+      <!-- TAB 7: HISTÓRICO & AUDITORIA -->
+      <div id="tab-logs" class="tab-pane hidden">
+        <div class="crm-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.25rem;">
+            <h2 class="crm-card-title">Histórico de Auditoria &amp; Logs Operacionais</h2>
+            <select id="select-log-etapa" class="form-input-control" style="width: 200px; margin-top:0;">
+              <option value="todas">Todas as Etapas</option>
+              <option value="etapa_1">Etapa 1: Mineração</option>
+              <option value="etapa_2">Etapa 2: Sites</option>
+              <option value="etapa_3">Etapa 3: Disparos</option>
+              <option value="governanca">Governança da IA</option>
+              <option value="sistema">Sistema</option>
+            </select>
+          </div>
+          <div class="crm-table-wrapper">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Data/Hora</th>
+                  <th>Etapa</th>
+                  <th>Tipo</th>
+                  <th>Mensagem</th>
+                </tr>
+              </thead>
+              <tbody id="table-logs-body"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1140,27 +1312,29 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     </main>
   </div>
 
-  <!-- MINING MODAL -->
-  <div id="mining-modal" class="modal-overlay hidden">
+  <!-- MODAL: NOVA OBJEÇÃO -->
+  <div id="modal-objecao" class="modal-overlay hidden">
     <div class="modal-content-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.25rem;">
-        <h2 style="font-size: 1.25rem; font-weight: 800; color: #fff;">Forçar Mineração de Leads</h2>
-        <button id="mining-modal-close" class="btn-action-ghost" style="padding: 0.25rem 0.6rem;">✕</button>
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: #fff;">Cadastrar Objeção no RAG</h2>
+        <button id="modal-objecao-close" class="btn-action-ghost" style="padding: 0.25rem 0.6rem;">✕</button>
       </div>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-        Busca empresas reais no Google Maps via SerpAPI filtrando apenas estabelecimentos sem site oficial, com nota ≥ 4.2 e WhatsApp válido.
-      </p>
-      <form id="modal-mine-form" style="display:flex; flex-direction:column; gap: 1rem;">
+      <form id="form-salvar-objecao" style="display:flex; flex-direction:column; gap:1rem;">
+        <input type="hidden" id="objecao-id" />
         <div>
-          <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Nicho / Tipo de Estabelecimento</label>
-          <input id="modal-mine-niche" type="text" class="form-input-control" placeholder="Ex: Barbearia, Lava Jato, Oficina Mecânica" required />
+          <label class="form-label">Categoria</label>
+          <input id="objecao-categoria" type="text" class="form-input-control" placeholder="Ex: preco, confianca, linktree, sem_tempo" required />
         </div>
         <div>
-          <label style="font-size:0.78rem;font-weight:600;color:var(--text-muted);">Cidade e Estado</label>
-          <input id="modal-mine-city" type="text" class="form-input-control" placeholder="Ex: Campina Grande, PB" required />
+          <label class="form-label">Gatilho / O que o cliente diz</label>
+          <input id="objecao-gatilho" type="text" class="form-input-control" placeholder="Ex: achei muito caro / não tenho dinheiro" required />
         </div>
-        <button type="submit" id="modal-mine-submit" class="btn-mine-primary" style="justify-content:center; padding:0.8rem; margin-top:0.5rem;">
-          Iniciar Mineração Imediata
+        <div>
+          <label class="form-label">Diretriz de Resposta para a IA</label>
+          <textarea id="objecao-diretriz" class="form-input-control" rows="3" placeholder="Ex: Defender os R$ 297 explicando que inclui domínio próprio e hospedagem sem mensalidade..." required></textarea>
+        </div>
+        <button type="submit" class="btn-mine-primary" style="justify-content:center; padding:0.8rem; margin-top:0.5rem;">
+          Salvar e Vetorizar no pgvector
         </button>
       </form>
     </div>
@@ -1178,22 +1352,18 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     <div id="chat-messages-box" class="chat-messages-container"></div>
     <form id="chat-form" class="chat-drawer-footer">
       <input id="chat-text-input" type="text" class="chat-input-text" placeholder="Digitar mensagem manual pelo WhatsApp..." required />
-      <button type="submit" class="btn-action-ghost" style="background:#16a34a;color:#fff;border-color:transparent;font-weight:700;">
-        Enviar
-      </button>
+      <button type="submit" class="btn-mine-primary">Enviar</button>
     </form>
   </div>
 
-  <!-- TOAST -->
-  <div id="toast-message" class="toast-popup hidden"></div>
+  <div id="toast-message" style="position:fixed; bottom:1.5rem; right:1.5rem; z-index:9999; background:#0284c7; color:#fff; padding:0.75rem 1.25rem; border-radius:10px; font-weight:600; font-size:0.86rem; box-shadow:0 10px 25px rgba(0,0,0,0.4);" class="hidden"></div>
 
   <script>
-    const API_BASE = ${JSON.stringify(apiBaseOverride)};
-    const STORAGE_KEY = 'flashprosp_admin_key';
-
-    let currentAdminKey = localStorage.getItem(STORAGE_KEY) || '';
-    let previewBaseDomain = 'localhost:4321';
+    const API_BASE = '${apiBaseOverride}';
+    const STORAGE_KEY = 'flash_admin_token';
+    let currentAdminKey = localStorage.getItem(STORAGE_KEY) || '34f297201953e2f33e1dfc6541dc362289cb212a7692a59c';
     let currentOpenLeadId = null;
+    let sandboxHistory = [];
 
     const $ = (id) => document.getElementById(id);
 
@@ -1205,14 +1375,13 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     }
 
     async function apiRequest(path, opts = {}) {
-      const headers = Object.assign({ 'x-admin-key': currentAdminKey }, opts.headers || {});
+      const headers = Object.assign({ 'x-api-key': currentAdminKey }, opts.headers || {});
       if (opts.body && !headers['Content-Type']) {
         headers['Content-Type'] = 'application/json';
       }
       const res = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
       if (res.status === 401) {
         localStorage.removeItem(STORAGE_KEY);
-        currentAdminKey = '';
         $('main-app').classList.add('hidden');
         $('login-modal').classList.remove('hidden');
         throw new Error('Chave de acesso inválida.');
@@ -1225,7 +1394,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     }
 
     function formatCurrency(val) {
-      return (val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
     function renderStatusPill(status) {
@@ -1236,8 +1405,21 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
           return '<span class="status-badge badge-enviado">Enviado</span>';
         case 'fechado':
           return '<span class="status-badge badge-fechado">Fechado (Pix Recebido)</span>';
-        case 'novo':
-          return '<span class="status-badge badge-novo">Novo</span>';
+        case 'minerado':
+          return '<span class="status-badge badge-novo">Minerado</span>';
+        case 'aprovado_qualificado':
+          return '<span class="status-badge badge-enviado">Qualificado</span>';
+        case 'agendado_lote':
+          return '<span class="status-badge badge-negociacao">Agendado em Lote</span>';
+        case 'site_gerado':
+          return '<span class="status-badge badge-negociacao">Site Gerado</span>';
+        case 'pronto_para_disparo':
+          return '<span class="status-badge badge-enviado">Pronto p/ Disparo</span>';
+        case 'followup_enviado':
+          return '<span class="status-badge badge-negociacao">Follow-up Enviado</span>';
+        case 'transbordo_humano':
+          return '<span class="status-badge badge-transbordo">Transbordo Humano</span>';
+        case 'descartado_filtro':
         case 'descartado':
           return '<span class="status-badge badge-descartado">Descartado</span>';
         default:
@@ -1245,56 +1427,144 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       }
     }
 
-    async function refreshSystemOverview() {
+    // Inicialização da interface
+    async function init() {
+      if (currentAdminKey) {
+        try {
+          await refreshOverview();
+          $('login-modal').classList.add('hidden');
+          $('main-app').classList.remove('hidden');
+        } catch {
+          $('login-modal').classList.remove('hidden');
+        }
+      } else {
+        $('login-modal').classList.remove('hidden');
+      }
+    }
+
+    // Navegação por abas
+    document.querySelectorAll('.nav-item-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
+
+        btn.classList.add('active');
+        const targetTab = btn.getAttribute('data-tab');
+        const pane = $(targetTab);
+        if (pane) pane.classList.remove('hidden');
+
+        // Atualiza títulos do header
+        if (targetTab === 'tab-overview') {
+          $('page-main-title').textContent = 'Visão Geral do Sistema';
+          $('page-main-subtitle').textContent = 'Acompanhamento em tempo real da operação autônoma';
+          refreshOverview();
+        } else if (targetTab === 'tab-stage1') {
+          $('page-main-title').textContent = 'Etapa 1: Mineração & Safras';
+          $('page-main-subtitle').textContent = 'Inteligência de Mercado, SerpApi e Agendamento em Lotes de 20';
+          loadStage1();
+        } else if (targetTab === 'tab-stage2') {
+          $('page-main-title').textContent = 'Etapa 2: Sites Demonstrativos';
+          $('page-main-subtitle').textContent = 'Geração de JSON IA, Ativos Visuais e Healthcheck dos 20 Links';
+          loadStage2();
+        } else if (targetTab === 'tab-stage3') {
+          $('page-main-title').textContent = 'Etapa 3: Disparos & Vendas';
+          $('page-main-subtitle').textContent = 'Disparo Anti-Ban com Jitter, Atendimento Consultivo e Fechamento Pix';
+          loadStage3();
+        } else if (targetTab === 'tab-governance') {
+          $('page-main-title').textContent = 'Módulo de Governança da IA';
+          $('page-main-subtitle').textContent = 'Parâmetros Rígidos, Travas Negativas e Matriz de Objeções';
+          loadGovernance();
+        } else if (targetTab === 'tab-sandbox') {
+          $('page-main-title').textContent = 'Sandbox de Simulação';
+          $('page-main-subtitle').textContent = 'Teste e valide respostas da IA e RAG local em tempo real';
+        } else if (targetTab === 'tab-logs') {
+          $('page-main-title').textContent = 'Histórico & Auditoria';
+          $('page-main-subtitle').textContent = 'Logs centrais de auditoria de todas as etapas';
+          loadLogs();
+        }
+      });
+    });
+
+    // Login
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      currentAdminKey = $('admin-key-input').value.trim();
+      localStorage.setItem(STORAGE_KEY, currentAdminKey);
       try {
-        const stats = await apiRequest('/api/admin/stats');
-        previewBaseDomain = stats.preview_domain || previewBaseDomain;
-
-        const totalLeads = stats.total_leads || 0;
-        const fechados = stats.funil.fechado || 0;
-        const negociacao = stats.funil.em_negociacao || 0;
-        const disparosHoje = stats.disparos_hoje || 0;
-        const limiteDiario = stats.limite_diario || 28;
-        const leadsHoje = stats.leads_hoje || 0;
-
-        $('kpi-total-leads').textContent = totalLeads.toLocaleString('pt-BR');
-        $('kpi-leads-today').textContent = '+' + leadsHoje + ' hoje';
-        $('kpi-disparos-ratio').textContent = disparosHoje + ' / ' + limiteDiario;
-        const pct = Math.min(Math.round((disparosHoje / limiteDiario) * 100), 100);
-        $('kpi-disparos-bar').style.width = pct + '%';
-        $('kpi-negociacoes').textContent = negociacao;
-        $('kpi-negociacoes-sub').textContent = negociacao + ' ativas';
-
-        const faturamento = fechados * 297;
-        $('kpi-vendas-valor').textContent = formatCurrency(faturamento);
-        $('kpi-vendas-sub').textContent = fechados + ' conversões de R$ 297';
-
-        if (stats.pix_key) $('pix-key-val').value = stats.pix_key;
-        if (stats.pix_owner) $('pix-owner-val').value = stats.pix_owner;
-
-        await Promise.all([loadCrmLeads(), loadLiveFeed(), checkEvolutionState()]);
+        await refreshOverview();
+        $('login-modal').classList.add('hidden');
+        $('main-app').classList.remove('hidden');
       } catch (err) {
-        console.error('Falha ao carregar dashboard:', err);
+        alert(err.message);
+      }
+    });
+
+    $('logout-trigger').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    // Toggle de Automação
+    $('automation-switch').addEventListener('click', async () => {
+      const sw = $('automation-switch');
+      const newState = !sw.classList.contains('active');
+      const res = await apiRequest('/api/system/toggle-automation', {
+        method: 'POST',
+        body: JSON.stringify({ active: newState }),
+      });
+      if (res.active) {
+        sw.classList.add('active');
+        $('automation-state-label').textContent = 'Ativa';
+      } else {
+        sw.classList.remove('active');
+        $('automation-state-label').textContent = 'Pausada';
+      }
+    });
+
+    // Visão Geral: Carrega KPIs, CRM e Logs
+    async function refreshOverview() {
+      try {
+        const [kpis, health] = await Promise.all([
+          apiRequest('/api/kpis'),
+          apiRequest('/api/system/health'),
+        ]);
+
+        $('kpi-total-leads').textContent = (kpis.total_leads || 0).toLocaleString('pt-BR');
+        $('kpi-leads-today').textContent = '+' + (kpis.leads_hoje || 0) + ' hoje';
+        $('kpi-disparos-ratio').textContent = (kpis.disparos_hoje || 0) + ' / ' + (kpis.limite_diario || 20);
+        const pct = Math.min(Math.round(((kpis.disparos_hoje || 0) / (kpis.limite_diario || 20)) * 100), 100);
+        $('kpi-disparos-bar').style.width = pct + '%';
+        $('kpi-negociacoes').textContent = kpis.negociacoes_ativas || 0;
+        $('kpi-vendas-valor').textContent = formatCurrency(kpis.faturamento_total || 0);
+        $('kpi-vendas-sub').textContent = (kpis.total_fechados || 0) + ' conversões de R$ ' + (kpis.preco_unitario || 297);
+
+        // Status monitors
+        $('health-pg').textContent = health.postgres === 'online' ? 'Online' : 'Offline';
+        $('health-evo').textContent = health.evolution === 'open' ? 'Conectado' : health.evolution;
+
+        await Promise.all([loadCrmLeads(), loadLiveFeed()]);
+      } catch (err) {
+        console.error('Falha ao atualizar visão geral:', err);
       }
     }
 
     async function loadCrmLeads() {
-      const data = await apiRequest('/api/admin/leads?limit=50');
+      const search = $('crm-search').value.trim();
+      const url = search ? '/api/leads?search=' + encodeURIComponent(search) : '/api/leads';
+      const leads = await apiRequest(url);
       const tbody = $('crm-table-body');
-      const leads = data.leads || [];
 
-      if (leads.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:3rem 1rem;">Nenhum lead cadastrado ainda. Clique em <strong>"Forçar Mineração"</strong> acima para buscar seus primeiros leads reais.</td></tr>';
+      if (!leads || leads.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2.5rem 1rem;">Nenhum lead encontrado no banco de dados.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = leads.map((l) => {
-        const proto = (previewBaseDomain.startsWith('localhost') || previewBaseDomain.startsWith('127.0.0.1')) ? 'http://' : 'https://';
-        const demoUrl = proto + previewBaseDomain + '/' + encodeURIComponent(l.slug);
-        const actionLabel = l.status === 'em_negociacao' || l.status === 'enviado' ? '💬 Assumir' : (l.status === 'fechado' ? 'Histórico' : (l.status === 'descartado' ? 'Reabrir' : 'Iniciar'));
+      tbody.innerHTML = leads.slice(0, 50).map((l) => {
+        const demoUrl = 'https://preview.siteflash.pro/' + encodeURIComponent(l.slug);
+        const actionLabel = l.status === 'em_negociacao' || l.status === 'enviado' ? '💬 Assumir' : 'Chat';
 
         return \`<tr>
-          <td class="lead-name-cell">\${escapeHtml(l.nome)}</td>
+          <td class="lead-name-cell">\${escapeHtml(l.nome_limpo || l.nome)}</td>
           <td>\${capitalize(escapeHtml(l.niche || 'Geral'))}</td>
           <td>\${escapeHtml(l.cidade || 'Local')}</td>
           <td>\${renderStatusPill(l.status)}</td>
@@ -1312,73 +1582,472 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       });
     }
 
+    $('crm-search').addEventListener('input', () => {
+      loadCrmLeads();
+    });
+
     async function loadLiveFeed() {
       const container = $('live-feed-container');
+      const logs = await apiRequest('/api/logs');
 
-      try {
-        const data = await apiRequest('/api/admin/logs');
-        const logs = [];
-
-        for (const m of (data.messages || [])) {
-          const time = formatTime(m.created_at);
-          if (m.direcao === 'inbound') {
-            logs.push({ time, icon: '🟢', text: 'Lead <strong>' + escapeHtml(m.lead_nome) + '</strong> respondeu no WhatsApp.' });
-          } else {
-            logs.push({ time, icon: '📬', text: 'Disparo enviado para <strong>' + escapeHtml(m.lead_nome) + '</strong>.' });
-          }
-        }
-
-        for (const l of (data.recentLeads || [])) {
-          const time = formatTime(l.created_at);
-          if (l.status === 'fechado') {
-            logs.push({ time, icon: '💰', text: 'Venda confirmada! <strong>' + escapeHtml(l.nome) + '</strong> (R$ 297,00 via Pix).' });
-          } else if (l.status === 'novo') {
-            logs.push({ time, icon: '🔍', text: 'Novo lead minerado: <strong>' + escapeHtml(l.nome) + '</strong> (' + escapeHtml(l.cidade || l.niche) + ').' });
-          }
-        }
-
-        if (logs.length === 0) {
-          container.innerHTML = '<li style="text-align:center;color:var(--text-muted);padding:2rem 1rem;font-size:0.84rem;">Nenhuma atividade recente registrada no sistema.</li>';
-          return;
-        }
-
-        container.innerHTML = logs.slice(0, 10).map(item => \`
-          <li class="feed-item">
-            <span class="feed-time">\${item.time}</span>
-            <span class="feed-icon">\${item.icon}</span>
-            <span class="feed-text">\${item.text}</span>
-          </li>
-        \`).join('');
-      } catch {
-        container.innerHTML = '<li style="text-align:center;color:var(--text-muted);padding:2rem 1rem;font-size:0.84rem;">Aguardando eventos do sistema...</li>';
+      if (!logs || logs.length === 0) {
+        container.innerHTML = '<li style="text-align:center;color:var(--text-muted);padding:2rem 1rem;font-size:0.84rem;">Nenhuma atividade recente registrada.</li>';
+        return;
       }
+
+      container.innerHTML = logs.slice(0, 8).map((log) => {
+        const time = new Date(log.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        let icon = '🔹';
+        if (log.tipo.includes('pix') || log.tipo.includes('fechad')) icon = '💰';
+        else if (log.tipo.includes('outreach') || log.tipo.includes('disparo')) icon = '📬';
+        else if (log.tipo.includes('transbordo')) icon = '⚠️';
+        else if (log.tipo.includes('varredura') || log.tipo.includes('miner')) icon = '🔍';
+        else if (log.tipo.includes('healthcheck')) icon = '🩺';
+
+        return \`<li class="feed-item">
+          <span class="feed-time">\${time}</span>
+          <span class="feed-icon">\${icon}</span>
+          <span class="feed-text">\${escapeHtml(log.mensagem)}</span>
+        </li>\`;
+      }).join('');
     }
 
-    async function checkEvolutionState() {
-      try {
-        const evo = await apiRequest('/api/admin/evolution');
-        const isOnline = evo.state === 'open';
-        $('health-evo').textContent = isOnline ? 'Conectado' : 'Desconectado';
-        $('health-evo').style.color = isOnline ? '#10b981' : '#f59e0b';
-        $('dot-evo').className = isOnline ? 'status-dot-green' : 'status-dot-amber';
-      } catch {
-        $('health-evo').textContent = 'Erro';
-        $('health-evo').style.color = '#ef4444';
+    // ETAPA 1: Mineração e Safras
+    async function loadStage1() {
+      const lotes = await apiRequest('/api/stage1/lotes');
+      const tbody = $('table-lotes-body');
+      if (!lotes || lotes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;">Nenhum lote agendado ainda. Execute o agendador após minerar e qualificar leads.</td></tr>';
+        return;
       }
+
+      tbody.innerHTML = lotes.map((lote) => \`
+        <tr>
+          <td style="font-weight:700; color:#fff;">\${escapeHtml(lote.codigo)}</td>
+          <td>\${lote.data_agendada}</td>
+          <td>\${lote.total_leads} leads</td>
+          <td>\${lote.disparos_concluidos} / \${lote.total_leads}</td>
+          <td><span class="status-badge badge-negociacao">\${lote.status}</span></td>
+          <td>\${lote.healthcheck_ok ? '<span style="color:#10b981;font-weight:700;">✓ 100% Válido</span>' : '<span style="color:#f59e0b;">Pendente</span>'}</td>
+        </tr>
+      \`).join('');
     }
 
+    $('btn-consultar-estrategista').addEventListener('click', async () => {
+      $('btn-consultar-estrategista').disabled = true;
+      $('btn-consultar-estrategista').textContent = 'Analisando histórico de varreduras...';
+      try {
+        const rec = await apiRequest('/api/stage1/estrategista', { method: 'POST' });
+        $('estrategista-result').innerHTML = \`
+          <strong>Nicho Recomendado:</strong> <span style="color:var(--cyan-accent);">\${rec.nicho}</span><br />
+          <strong>Cidade/Região:</strong> \${rec.cidade}<br />
+          <strong>Justificativa Técnica:</strong> \${escapeHtml(rec.justificativa)}
+        \`;
+        $('input-varredura-nicho').value = rec.nicho;
+        $('input-varredura-cidade').value = rec.cidade;
+        showToast('Estrategista IA definiu: ' + rec.nicho + ' em ' + rec.cidade);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        $('btn-consultar-estrategista').disabled = false;
+        $('btn-consultar-estrategista').textContent = 'Consultar Próximo Nicho + Cidade';
+      }
+    });
+
+    $('form-varredura-manual').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nicho = $('input-varredura-nicho').value.trim();
+      const cidade = $('input-varredura-cidade').value.trim();
+      const btn = $('btn-executar-varredura');
+      btn.disabled = true;
+      btn.textContent = 'Executando varredura SerpApi...';
+      try {
+        const res = await apiRequest('/api/stage1/varredura', {
+          method: 'POST',
+          body: JSON.stringify({ nicho, cidade }),
+        });
+        showToast(\`Varredura concluída! \${res.totalCapturado} novos leads inseridos em \${res.paginasProcessadas} páginas.\`);
+        loadStage1();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Varredura (start = 0, 20, 40...)';
+      }
+    });
+
+    $('btn-filtro-deterministico').addEventListener('click', async () => {
+      const res = await apiRequest('/api/stage1/filtro-deterministico', { method: 'POST' });
+      showToast(\`Filtro determinístico: \${res.processados} processados, \${res.descartados} descartados, \${res.candidatosRestantes} aptos.\`);
+    });
+
+    $('btn-limpeza-lote').addEventListener('click', async () => {
+      const res = await apiRequest('/api/stage1/limpeza-lote', { method: 'POST', body: JSON.stringify({ batchSize: 20 }) });
+      showToast(\`Pente fino IA: \${res.analisados} analisados, \${res.qualificados} qualificados, \${res.descartados} descartados.\`);
+    });
+
+    $('btn-agendar-lotes').addEventListener('click', async () => {
+      const res = await apiRequest('/api/stage1/agendar-lotes', { method: 'POST' });
+      showToast(\`\${res.lotesCriados} lotes fechados de 20 leads agendados (\${res.totalLeadsAgendados} leads)!\`);
+      loadStage1();
+    });
+
+    // ETAPA 2: Sites Demonstrativos
+    async function loadStage2() {
+      const lotes = await apiRequest('/api/stage1/lotes');
+      const tbody = $('stage2-lotes-body');
+      if (!lotes || lotes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;">Nenhum lote disponível.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lotes.map((lote) => \`
+        <tr>
+          <td style="font-weight:700;color:#fff;">\${escapeHtml(lote.codigo)}</td>
+          <td>\${lote.data_agendada}</td>
+          <td>\${lote.total_leads} leads</td>
+          <td><span class="status-badge badge-negociacao">\${lote.status}</span></td>
+          <td>
+            <div class="table-actions-cell">
+              <button class="btn-action-ghost btn-gerar-sites" data-id="\${lote.id}">1. Gerar Sites com IA</button>
+              <button class="btn-action-ghost btn-testar-healthcheck" data-id="\${lote.id}">2. Testar 20 Links</button>
+            </div>
+          </td>
+        </tr>
+      \`).join('');
+
+      tbody.querySelectorAll('.btn-gerar-sites').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          btn.disabled = true;
+          btn.textContent = 'Gerando JSONs...';
+          try {
+            const res = await apiRequest('/api/stage2/gerar-sites/' + id, { method: 'POST' });
+            showToast(\`Sites gerados com sucesso para \${res.sucesso}/\${res.processados} leads do lote #\${id}!\`);
+            loadStage2();
+          } catch (err) {
+            alert(err.message);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '1. Gerar Sites com IA';
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.btn-testar-healthcheck').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          btn.disabled = true;
+          btn.textContent = 'Testando links...';
+          try {
+            const res = await apiRequest('/api/stage2/healthcheck/' + id, { method: 'POST' });
+            $('healthcheck-results-box').classList.remove('hidden');
+            $('healthcheck-summary-text').innerHTML = \`
+              Lote #\${res.loteId} — <strong>\${res.aprovados}/\${res.totalTestados}</strong> links 100% validados na borda.<br />
+              Status de liberação para disparo: \${res.loteLiberado ? '<span style="color:#10b981;font-weight:700;">✓ LIBERADO (pronto_para_disparo)</span>' : '<span style="color:#f59e0b;">Aguardando correções</span>'}
+            \`;
+
+            $('healthcheck-table-body').innerHTML = res.resultados.map((r) => \`
+              <tr>
+                <td>Lead #\${r.leadId}</td>
+                <td><a href="\${r.url}" target="_blank" style="color:var(--cyan-accent);text-decoration:underline;">/\${escapeHtml(r.slug)}</a></td>
+                <td>\${r.statusHttp}</td>
+                <td>\${r.nomeOk ? '✓ Sim' : '✕ Não'}</td>
+                <td>\${r.whatsappOk ? '✓ Sim' : '✕ Não'}</td>
+                <td>\${r.aprovado ? '<span style="color:#10b981;font-weight:700;">Aprovado</span>' : '<span style="color:#ef4444;">Falha</span>'}</td>
+              </tr>
+            \`).join('');
+
+            showToast(\`Healthcheck: \${res.aprovados}/\${res.totalTestados} links validados!\`);
+            loadStage2();
+          } catch (err) {
+            alert(err.message);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '2. Testar 20 Links';
+          }
+        });
+      });
+    }
+
+    // ETAPA 3: Disparos & Vendas
+    async function loadStage3() {
+      const data = await apiRequest('/api/stage3/fila-dia');
+      const lote = data.lote;
+      const leads = data.leads || [];
+
+      if (!lote) {
+        $('stage3-lote-info').innerHTML = '<em>Nenhum lote de 20 leads agendado para a data de hoje.</em>';
+        $('stage3-leads-table').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;">Nenhum lead pronto para disparo hoje.</td></tr>';
+        return;
+      }
+
+      $('stage3-lote-info').innerHTML = \`
+        <strong>Lote do Dia:</strong> \${escapeHtml(lote.codigo)} (Data: \${lote.data_agendada})<br />
+        <strong>Status:</strong> \${lote.status} | <strong>Disparos:</strong> \${lote.disparos_concluidos} / \${lote.total_leads}<br />
+        <strong>Healthcheck 100%:</strong> \${lote.healthcheck_ok ? '✓ Sim' : '✕ Pendente'}
+      \`;
+
+      $('stage3-leads-table').innerHTML = leads.map((l) => \`
+        <tr>
+          <td class="lead-name-cell">\${escapeHtml(l.nome_limpo || l.nome)}</td>
+          <td>\${escapeHtml(l.telefone)}</td>
+          <td>\${capitalize(escapeHtml(l.niche))}</td>
+          <td>\${renderStatusPill(l.status)}</td>
+          <td>
+            <button class="btn-action-ghost open-chat-trigger" data-id="\${l.id}">Chat / Assumir</button>
+          </td>
+        </tr>
+      \`).join('');
+
+      $('stage3-leads-table').querySelectorAll('.open-chat-trigger').forEach((btn) => {
+        btn.addEventListener('click', () => openChatDrawer(btn.getAttribute('data-id')));
+      });
+    }
+
+    $('btn-disparar-proximo').addEventListener('click', async () => {
+      try {
+        const res = await apiRequest('/api/stage3/disparar-proximo', { method: 'POST' });
+        if (res.disparado) {
+          showToast(\`Disparo enviado para o lead #\${res.leadId} (\${res.telefone})!\`);
+        } else {
+          showToast(res.motivo || 'Nenhum lead elegível para disparo no momento.');
+        }
+        loadStage3();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    $('btn-followup-manual').addEventListener('click', async () => {
+      try {
+        const res = await apiRequest('/api/stage3/followup-24h', { method: 'POST' });
+        showToast(\`Follow-up 24h: \${res.followupsEnviados} mensagens enviadas para leads inativos.\`);
+        loadStage3();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    // GOVERNANÇA DA IA
+    async function loadGovernance() {
+      const config = await apiRequest('/api/governance/config');
+      $('gov-nome-atendente').value = config.nome_atendente || '';
+      $('gov-nome-marca').value = config.nome_marca || '';
+      $('gov-preco-cheio').value = config.preco_cheio || 297;
+      $('gov-renovacao').value = config.valor_renovacao_anual || 147;
+      $('gov-prazo').value = config.prazo_entrega || 'até 24 horas';
+      $('gov-pix-chave').value = config.pix_chave || '';
+      $('gov-pix-titular').value = config.pix_titular || '';
+      $('gov-pix-banco').value = config.pix_instituicao || '';
+      $('gov-regra-flex').value = config.regra_flexibilidade || '';
+      $('gov-transbordo').value = (config.gatilhos_transbordo || []).join(', ');
+
+      await loadObjections();
+    }
+
+    $('governance-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const updates = {
+        nome_atendente: $('gov-nome-atendente').value.trim(),
+        nome_marca: $('gov-nome-marca').value.trim(),
+        preco_cheio: Number($('gov-preco-cheio').value),
+        valor_renovacao_anual: Number($('gov-renovacao').value),
+        prazo_entrega: $('gov-prazo').value.trim(),
+        pix_chave: $('gov-pix-chave').value.trim(),
+        pix_titular: $('gov-pix-titular').value.trim(),
+        pix_instituicao: $('gov-pix-banco').value.trim(),
+        regra_flexibilidade: $('gov-regra-flex').value.trim(),
+        gatilhos_transbordo: $('gov-transbordo').value.split(',').map((s) => s.trim()).filter(Boolean),
+      };
+
+      try {
+        await apiRequest('/api/governance/config', {
+          method: 'PUT',
+          body: JSON.stringify(updates),
+        });
+        showToast('Parâmetros de Governança salvos com sucesso!');
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function loadObjections() {
+      const list = await apiRequest('/api/governance/objections');
+      const tbody = $('table-objecoes-body');
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;">Nenhuma objeção cadastrada na matriz.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map((item) => \`
+        <tr>
+          <td>#\${item.id}</td>
+          <td><span style="color:var(--cyan-accent);font-weight:700;">\${escapeHtml(item.categoria)}</span></td>
+          <td>\${escapeHtml(item.objecao_gatilho)}</td>
+          <td>\${escapeHtml(item.diretriz_resposta)}</td>
+          <td>
+            <button class="btn-action-ghost btn-del-obj" data-id="\${item.id}" style="color:#ef4444;">Excluir</button>
+          </td>
+        </tr>
+      \`).join('');
+
+      tbody.querySelectorAll('.btn-del-obj').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (confirm('Tem certeza que deseja excluir esta objeção?')) {
+            const id = btn.getAttribute('data-id');
+            await apiRequest('/api/governance/objections/' + id, { method: 'DELETE' });
+            showToast('Objeção #' + id + ' removida.');
+            loadObjections();
+          }
+        });
+      });
+    }
+
+    $('btn-revectorize').addEventListener('click', async () => {
+      $('btn-revectorize').disabled = true;
+      $('btn-revectorize').textContent = 'Re-vetorizando via Xenova...';
+      try {
+        const res = await apiRequest('/api/governance/revectorize', { method: 'POST' });
+        showToast(\`Re-vetorização concluída: \${res.atualizadas} registros vetorizados no pgvector!\`);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        $('btn-revectorize').disabled = false;
+        $('btn-revectorize').textContent = 'Re-vetorizar Tudo (pgvector)';
+      }
+    });
+
+    $('btn-nova-objecao').addEventListener('click', () => {
+      $('form-salvar-objecao').reset();
+      $('objecao-id').value = '';
+      $('modal-objecao').classList.remove('hidden');
+    });
+
+    $('modal-objecao-close').addEventListener('click', () => {
+      $('modal-objecao').classList.add('hidden');
+    });
+
+    $('form-salvar-objecao').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        categoria: $('objecao-categoria').value.trim(),
+        objecao_gatilho: $('objecao-gatilho').value.trim(),
+        diretriz_resposta: $('objecao-diretriz').value.trim(),
+      };
+      const idVal = $('objecao-id').value;
+      if (idVal) payload.id = Number(idVal);
+
+      try {
+        await apiRequest('/api/governance/objections', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        $('modal-objecao').classList.add('hidden');
+        showToast('Objeção cadastrada e vetorizada com sucesso!');
+        loadObjections();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    // SANDBOX DE SIMULAÇÃO
+    $('sandbox-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = $('sandbox-input');
+      const userMsg = input.value.trim();
+      if (!userMsg) return;
+
+      input.value = '';
+      const chatBox = $('sandbox-chat-box');
+
+      // Adiciona mensagem do usuário
+      chatBox.innerHTML += \`<div class="chat-bubble inbound">\${escapeHtml(userMsg)}</div>\`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await apiRequest('/api/governance/sandbox', {
+          method: 'POST',
+          body: JSON.stringify({
+            mensagemUsuario: userMsg,
+            historico: sandboxHistory,
+          }),
+        });
+
+        // Adiciona resposta da IA
+        chatBox.innerHTML += \`<div class="chat-bubble outbound">\${escapeHtml(res.reply)}</div>\`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        sandboxHistory.push({ role: 'user', content: userMsg });
+        sandboxHistory.push({ role: 'assistant', content: res.reply });
+
+        // Atualiza painel de inspeção RAG
+        const inspectionBox = $('sandbox-inspection-result');
+        let inspectionHtml = \`
+          <div style="margin-bottom:1rem; padding:0.75rem; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color);">
+            <strong>Status da Ação:</strong> <span style="color:var(--cyan-accent); font-weight:700;">\${res.statusAcao}</span><br />
+            <strong>Gatilho de Transbordo:</strong> \${res.gatilhoTransbordoAcionado ? '<span style="color:#ef4444;font-weight:700;">ACIONADO (' + res.gatilhoTransbordoAcionado + ')</span>' : '<span style="color:#10b981;">Nenhum</span>'}
+          </div>
+          <h4 style="font-size:0.9rem; color:#fff; margin-bottom:0.5rem;">Objeções Recuperadas via pgvector (Xenova 384d):</h4>
+        \`;
+
+        if (res.objecoesDetectadas && res.objecoesDetectadas.length > 0) {
+          inspectionHtml += res.objecoesDetectadas.map((obj, i) => \`
+            <div style="padding:0.75rem; border-radius:8px; background:rgba(0,229,255,0.04); border:1px solid rgba(0,229,255,0.2); margin-bottom:0.5rem; font-size:0.84rem;">
+              <strong>#\${i + 1} [\${escapeHtml(obj.categoria)}]</strong> — Similaridade: <strong>\${(obj.similarity * 100).toFixed(1)}%</strong><br />
+              <em>Gatilho:</em> "\${escapeHtml(obj.objecao)}"
+            </div>
+          \`).join('');
+        } else {
+          inspectionHtml += '<p style="font-size:0.84rem; color:var(--text-muted);">Nenhum match com pontuação suficiente na matriz.</p>';
+        }
+
+        inspectionBox.innerHTML = inspectionHtml;
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    // LOGS DE AUDITORIA
+    async function loadLogs() {
+      const etapa = $('select-log-etapa').value;
+      const url = etapa === 'todas' ? '/api/logs' : '/api/logs?etapa=' + encodeURIComponent(etapa);
+      const logs = await apiRequest(url);
+      const tbody = $('table-logs-body');
+
+      if (!logs || logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:2rem;">Nenhum log registrado para este filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = logs.map((log) => \`
+        <tr>
+          <td style="font-family:monospace;font-size:0.78rem;">\${new Date(log.created_at).toLocaleString('pt-BR')}</td>
+          <td><span style="color:var(--cyan-accent);font-weight:700;">\${escapeHtml(log.etapa)}</span></td>
+          <td>\${escapeHtml(log.tipo)}</td>
+          <td>\${escapeHtml(log.mensagem)}</td>
+        </tr>
+      \`).join('');
+    }
+
+    $('select-log-etapa').addEventListener('change', () => {
+      loadLogs();
+    });
+
+    // CHAT DRAWER
     async function openChatDrawer(leadId) {
       currentOpenLeadId = leadId;
-      const data = await apiRequest('/api/admin/leads/' + leadId + '/messages');
-      $('chat-lead-name').textContent = data.lead.nome;
-      $('chat-lead-meta').textContent = data.lead.telefone + ' • ' + (data.lead.cidade || '');
+      const data = await apiRequest('/api/leads/' + leadId);
+      const lead = data.lead;
+      $('chat-lead-name').textContent = lead.nome_limpo || lead.nome;
+      $('chat-lead-meta').textContent = lead.telefone + ' • ' + (lead.cidade || '');
 
       const box = $('chat-messages-box');
-      const msgs = data.messages || [];
+      const msgs = data.mensagens || [];
       if (msgs.length === 0) {
-        box.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">Sem mensagens gravadas ainda.</p>';
+        box.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">Nenhuma mensagem registrada com este lead.</p>';
       } else {
-        box.innerHTML = msgs.map(m => \`
+        box.innerHTML = msgs.map((m) => \`
           <div class="chat-bubble \${m.direcao}">
             \${escapeHtml(m.conteudo)}
             <div style="font-size:0.68rem;opacity:0.6;margin-top:0.25rem;text-align:right;">
@@ -1391,247 +2060,38 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       box.scrollTop = box.scrollHeight;
     }
 
+    $('chat-drawer-close').addEventListener('click', () => {
+      $('chat-drawer').classList.add('hidden');
+    });
+
+    $('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = $('chat-text-input');
+      const text = input.value.trim();
+      if (!text || !currentOpenLeadId) return;
+
+      input.value = '';
+      try {
+        await apiRequest('/api/leads/' + currentOpenLeadId + '/mensagem', {
+          method: 'POST',
+          body: JSON.stringify({ texto: text }),
+        });
+        showToast('Mensagem enviada com sucesso!');
+        openChatDrawer(currentOpenLeadId);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
     function escapeHtml(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
     function capitalize(s) {
-      return s.charAt(0).toUpperCase() + s.slice(1);
-    }
-    function formatTime(iso) {
-      if (!iso) return '12:00:00';
-      const d = new Date(iso);
-      return d.toLocaleTimeString('pt-BR');
+      return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     }
 
-    // Tab Navigation
-    document.querySelectorAll('.nav-item-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
-        if ($(target)) $(target).classList.remove('hidden');
-
-        if (target === 'tab-overview') {
-          $('page-main-title').textContent = 'Visão Geral do Sistema';
-          $('page-main-subtitle').textContent = 'Acompanhamento em tempo real da operação';
-          refreshSystemOverview();
-        } else if (target === 'tab-campaigns') {
-          $('page-main-title').textContent = 'Campanhas de Prospecção';
-          $('page-main-subtitle').textContent = 'Mineração automatizada de novos leads no Google Maps';
-          loadCampaigns();
-        } else if (target === 'tab-crm') {
-          $('page-main-title').textContent = 'Funil & CRM de Leads';
-          $('page-main-subtitle').textContent = 'Gerenciamento de contatos, status e mensagens';
-          refreshSystemOverview();
-        } else if (target === 'tab-ai') {
-          $('page-main-title').textContent = 'Configurações de IA';
-          $('page-main-subtitle').textContent = 'Base de conhecimento RAG e diretrizes de atendimento';
-          loadAiKnowledge();
-        } else if (target === 'tab-pix') {
-          $('page-main-title').textContent = 'Estatísticas & Pix';
-          $('page-main-subtitle').textContent = 'Configuração da chave Pix e métricas de fechamento';
-        } else if (target === 'tab-logs') {
-          $('page-main-title').textContent = 'Histórico de Logs';
-          $('page-main-subtitle').textContent = 'Registro de disparos, mensagens e eventos em tempo real';
-        }
-      });
-    });
-
-    // Automation Switch
-    let isAutomationOn = true;
-    $('automation-switch').addEventListener('click', () => {
-      isAutomationOn = !isAutomationOn;
-      $('automation-switch').classList.toggle('active', isAutomationOn);
-      $('automation-state-label').textContent = isAutomationOn ? 'Ativa' : 'Pausada';
-      showToast(isAutomationOn ? 'Automação de disparos ativada!' : 'Automação pausada temporariamente.');
-    });
-
-    // Forçar Mineração Modal
-    $('btn-force-mine').addEventListener('click', () => $('mining-modal').classList.remove('hidden'));
-    $('mining-modal-close').addEventListener('click', () => $('mining-modal').classList.add('hidden'));
-
-    $('modal-mine-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = $('modal-mine-submit');
-      btn.disabled = true;
-      btn.textContent = 'Minerando Google Maps via SerpAPI...';
-      try {
-        const res = await apiRequest('/api/admin/prospectar', {
-          method: 'POST',
-          body: JSON.stringify({
-            niche: $('modal-mine-niche').value.trim(),
-            cidade: $('modal-mine-city').value.trim(),
-            salvar_campanha: true
-          })
-        });
-        showToast(res.inseridos + ' novos leads qualificados inseridos!');
-        $('mining-modal').classList.add('hidden');
-        refreshSystemOverview();
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Iniciar Mineração Imediata';
-      }
-    });
-
-    // Disparo Rápido da Fila
-    $('btn-quick-outreach').addEventListener('click', async () => {
-      try {
-        const res = await apiRequest('/api/admin/outreach/run', { method: 'POST' });
-        showToast(res.sent ? ('Disparo enviado para: ' + res.lead_nome) : (res.reason || 'Nenhum lead apto na fila'));
-        refreshSystemOverview();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    // Chat Drawer
-    $('chat-drawer-close').addEventListener('click', () => $('chat-drawer').classList.add('hidden'));
-    $('chat-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!currentOpenLeadId) return;
-      const text = $('chat-text-input').value.trim();
-      if (!text) return;
-      try {
-        await apiRequest('/api/admin/leads/' + currentOpenLeadId + '/send', {
-          method: 'POST',
-          body: JSON.stringify({ message: text })
-        });
-        $('chat-text-input').value = '';
-        await openChatDrawer(currentOpenLeadId);
-        showToast('Mensagem enviada via WhatsApp!');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    // Login Handling
-    $('login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      currentAdminKey = $('admin-key-field').value.trim();
-      $('login-feedback').classList.add('hidden');
-      try {
-        await refreshSystemOverview();
-        localStorage.setItem(STORAGE_KEY, currentAdminKey);
-        $('login-modal').classList.add('hidden');
-        $('main-app').classList.remove('hidden');
-      } catch (err) {
-        $('login-feedback').textContent = err.message;
-        $('login-feedback').classList.remove('hidden');
-      }
-    });
-
-    $('logout-trigger').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      location.reload();
-    });
-
-    // Campanhas Tab Logic
-    async function loadCampaigns() {
-      const data = await apiRequest('/api/admin/campaigns');
-      const tbody = $('campaigns-table-body');
-      tbody.innerHTML = (data.campaigns || []).map(c => \`
-        <tr>
-          <td><strong>\${escapeHtml(c.niche)}</strong></td>
-          <td>\${escapeHtml(c.cidade)}</td>
-          <td><span class="status-badge \${c.ativo ? 'badge-fechado' : 'badge-descartado'}">\${c.ativo ? 'Ativa' : 'Pausada'}</span></td>
-          <td>\${c.ultima_execucao ? new Date(c.ultima_execucao).toLocaleString('pt-BR') : 'Aguardando'}</td>
-          <td>
-            <div class="table-actions-cell">
-              <button class="btn-action-ghost run-camp-action" data-niche="\${escapeHtml(c.niche)}" data-cidade="\${escapeHtml(c.cidade)}">Executar Agora</button>
-            </div>
-          </td>
-        </tr>
-      \`).join('');
-
-      tbody.querySelectorAll('.run-camp-action').forEach(b => {
-        b.addEventListener('click', async () => {
-          showToast('Minerando ' + b.dataset.niche + '...');
-          const res = await apiRequest('/api/admin/prospectar', {
-            method: 'POST',
-            body: JSON.stringify({ niche: b.dataset.niche, cidade: b.dataset.cidade })
-          });
-          showToast(res.inseridos + ' novos leads minerados!');
-          loadCampaigns();
-        });
-      });
-    }
-
-    $('campaign-new-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const niche = $('camp-input-niche').value.trim();
-      const city = $('camp-input-city').value.trim();
-      showToast('Iniciando busca no Google Maps...');
-      try {
-        const res = await apiRequest('/api/admin/prospectar', {
-          method: 'POST',
-          body: JSON.stringify({ niche, cidade: city, salvar_campanha: true })
-        });
-        showToast(res.inseridos + ' leads inseridos!');
-        $('camp-input-niche').value = '';
-        $('camp-input-city').value = '';
-        loadCampaigns();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    // AI Knowledge Tab Logic
-    async function loadAiKnowledge() {
-      const data = await apiRequest('/api/admin/knowledge');
-      const tbody = $('ai-kb-table-body');
-      tbody.innerHTML = (data.items || []).map(k => \`
-        <tr>
-          <td>#\${k.id}</td>
-          <td><span class="status-badge badge-enviado">\${escapeHtml(k.categoria)}</span></td>
-          <td>\${escapeHtml(k.conteudo)}</td>
-          <td>
-            <button class="btn-action-ghost del-kb-action" data-id="\${k.id}" style="color:#fca5a5;">Excluir</button>
-          </td>
-        </tr>
-      \`).join('');
-
-      tbody.querySelectorAll('.del-kb-action').forEach(b => {
-        b.addEventListener('click', async () => {
-          await apiRequest('/api/admin/knowledge/' + b.dataset.id, { method: 'DELETE' });
-          showToast('Regra excluída da base vetorial.');
-          loadAiKnowledge();
-        });
-      });
-    }
-
-    $('ai-rule-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const cat = $('ai-input-cat').value.trim();
-      const content = $('ai-input-content').value.trim();
-      try {
-        await apiRequest('/api/admin/knowledge', {
-          method: 'POST',
-          body: JSON.stringify({ categoria: cat, conteudo: content })
-        });
-        showToast('Embedding gerado e salvo no pgvector!');
-        $('ai-input-cat').value = '';
-        $('ai-input-content').value = '';
-        loadAiKnowledge();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    // Auto-login se já possuir chave salva
-    if (currentAdminKey) {
-      refreshSystemOverview()
-        .then(() => {
-          $('login-modal').classList.add('hidden');
-          $('main-app').classList.remove('hidden');
-        })
-        .catch(() => {
-          $('login-modal').classList.remove('hidden');
-        });
-    }
+    // Inicializa
+    init();
   </script>
 </body>
 </html>`;

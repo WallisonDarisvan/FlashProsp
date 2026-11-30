@@ -266,7 +266,7 @@ export async function prospectPlaces(nicheInput: string, cidade: string): Promis
         ${cidade.trim()},
         ${rating},
         ${totalAvaliacoes},
-        ${sql.json(extras)}
+        ${sql.json(extras as any)}
       )
       ON CONFLICT (place_id) DO NOTHING
       RETURNING id;

@@ -2,683 +2,472 @@ import 'dotenv/config';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import cron from 'node-cron';
-import { initDatabase, sql, toPgVector, type CampanhaRecord, type LeadRecord, type LeadStatus } from './db.js';
-import { generateEmbedding, warmupEmbeddings } from './embeddings.js';
-import { seedKnowledgeBase } from './seed.js';
-import { prospectPlaces } from './places.js';
-import { getBase64FromMediaMessage, getConnectionInfo, sendPresence, sendText } from './evolution.js';
-import { enqueueInboundMessage } from './agent.js';
+import {
+  initDatabase,
+  sql,
+  logActivity,
+  type LeadRecord,
+  type LoteSafraRecord,
+  type PesquisaHistoricoRecord,
+} from './db.js';
+import { warmupEmbeddings } from './embeddings.js';
+import {
+  getGovernanceConfig,
+  updateGovernanceConfig,
+  listObjections,
+  upsertObjection,
+  deleteObjection,
+  revectorizeAllObjections,
+  runSandboxSimulation,
+} from './governance.js';
+import {
+  runMarketStrategist,
+  runFullSerpApiPagination,
+  runDeterministicFilters,
+  runBatchAiCleaning,
+  scheduleDailyBatches,
+} from './stage1_mining.js';
+import {
+  enrichLoteSites,
+  validateLoteHealthcheck,
+} from './stage2_sites.js';
+import {
+  triggerNextScheduledOutreach,
+  handleInboundWebhook,
+  run24hFollowUpWorker,
+  isWithinBusinessHours,
+  getAntiBanJitterMs,
+} from './stage3_sales.js';
+import { getConnectionInfo, sendPresence, sendText } from './evolution.js';
 import { renderAdminDashboardHtml } from './admin-ui.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
-const MAX_DAILY_OUTREACH = Number(process.env.MAX_DAILY_OUTREACH || 28);
-const PREVIEW_DOMAIN = process.env.PREVIEW_DOMAIN || 'preview.siteflash.com.br';
 const ADMIN_API_KEY = process.env.ADMIN_API_KEY || '';
 
+let isAutomationActive = true;
 let isOutreachRunning = false;
-
-function pickRandom<T>(items: T[]): T {
-  return items[Math.floor(Math.random() * items.length)];
-}
-
-/**
- * Monta mensagem inicial com spintax citando empresa, nota no Google e link demonstrativo.
- */
-function buildOutreachMessage(lead: LeadRecord): string {
-  const saudacoes = [
-    'Olá, tudo bem?',
-    'Oi! Tudo bem por aí?',
-    'Boa tarde/bom dia, tudo certo?',
-    'Olá! Tudo bem com você?',
-  ];
-  const aberturas = [
-    `Aqui é o Wallison da SiteFlash.`,
-    `Me chamo Wallison, sou criador de sites na SiteFlash.`,
-    `Aqui é o Wallison, trabalho com criação de sites para negócios locais na SiteFlash.`,
-  ];
-  const ganchos = [
-    `Encontrei a *${lead.nome}* no Google com nota *${lead.rating}⭐* (${lead.total_avaliacoes} avaliações), mas vi que vocês ainda não têm um site próprio no perfil.`,
-    `Vi que a *${lead.nome}* está super bem avaliada no Google (*${lead.rating}⭐* com ${lead.total_avaliacoes} avaliações), porém ainda sem um site oficial vinculado.`,
-    `Notei a ótima reputação da *${lead.nome}* no Google (*${lead.rating}⭐*), mas percebi que o perfil ainda está sem um site para captar clientes direto no WhatsApp.`,
-  ];
-  const ctas = [
-    `Como vocês já têm ótima procura, montei um modelo demonstrativo exclusivo no ar para vocês visualizarem sem compromisso:\nhttps://${PREVIEW_DOMAIN}/${lead.slug}\n\nSe quiser ver como podemos ativar no domínio oficial de vocês, me dá um oi por aqui!`,
-    `Tomei a liberdade de criar uma prévia exclusiva no ar para a *${lead.nome}* dar uma olhada sem compromisso:\nhttps://${PREVIEW_DOMAIN}/${lead.slug}\n\nO que achou do visual? Se curtir, te explico como colocamos no ar em 24h.`,
-  ];
-
-  return `${pickRandom(saudacoes)} ${pickRandom(aberturas)}\n\n${pickRandom(ganchos)}\n\n${pickRandom(ctas)}`;
-}
-
-/**
- * Executa 1 disparo seguro respeitando trava diária anti-ban e jitter interno opcional.
- */
-async function runSafeOutreachCycle(
-  skipJitter = false
-): Promise<{ sent: boolean; reason?: string; lead_nome?: string; lead_id?: number }> {
-  if (isOutreachRunning) {
-    console.log('[Outreach] Ciclo anterior ainda em execução. Pulando tick.');
-    return { sent: false, reason: 'Ciclo anterior ainda em execução.' };
-  }
-
-  isOutreachRunning = true;
-
-  try {
-    if (!skipJitter) {
-      // Jitter aleatório entre 0 e 180 segundos para humanizar os intervalos
-      const jitterMs = Math.floor(Math.random() * 180_000);
-      console.log(`[Outreach] Jitter iniciado: aguardando ${Math.round(jitterMs / 1000)}s...`);
-      await new Promise((resolve) => setTimeout(resolve, jitterMs));
-    }
-
-    // Trava anti-ban considerando o dia corrente em America/Sao_Paulo
-    const [{ total_hoje }] = await sql<{ total_hoje: number }[]>`
-      SELECT COUNT(*)::int AS total_hoje
-      FROM leads
-      WHERE status != 'novo'
-        AND ultimo_contato >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo';
-    `;
-
-    if (total_hoje >= MAX_DAILY_OUTREACH) {
-      console.log(
-        `[Outreach] Trava anti-ban atingida (${total_hoje}/${MAX_DAILY_OUTREACH} disparos hoje). Abortando.`
-      );
-      return { sent: false, reason: `Limite diário atingido (${total_hoje}/${MAX_DAILY_OUTREACH}).` };
-    }
-
-    const [lead] = await sql<LeadRecord[]>`
-      SELECT *
-      FROM leads
-      WHERE status = 'novo'
-      ORDER BY rating DESC NULLS LAST, total_avaliacoes DESC NULLS LAST, id ASC
-      LIMIT 1;
-    `;
-
-    if (!lead) {
-      console.log('[Outreach] Nenhum lead com status "novo" disponível na fila.');
-      return { sent: false, reason: 'Nenhum lead novo disponível na fila.' };
-    }
-
-    const message = buildOutreachMessage(lead);
-
-    await sendPresence(lead.telefone, 'composing', 1800).catch(() => undefined);
-    await sendText(lead.telefone, message, 2000);
-
-    await sql`
-      INSERT INTO mensagens (lead_id, direcao, conteudo)
-      VALUES (${lead.id}, 'outbound', ${message});
-    `;
-
-    await sql`
-      UPDATE leads
-      SET status = 'enviado', ultimo_contato = NOW()
-      WHERE id = ${lead.id};
-    `;
-
-    console.log(
-      `[Outreach] Enviado para ${lead.nome} (${lead.telefone}) — ${total_hoje + 1}/${MAX_DAILY_OUTREACH} hoje.`
-    );
-    return { sent: true, lead_nome: lead.nome, lead_id: lead.id };
-  } catch (err) {
-    console.error('[Outreach] Erro durante ciclo de disparo:', err);
-    return { sent: false, reason: err instanceof Error ? err.message : String(err) };
-  } finally {
-    isOutreachRunning = false;
-  }
-}
-
-/**
- * Executa campanhas ativas configuradas em config_campanhas.
- */
-async function runScheduledCampaigns(): Promise<void> {
-  try {
-    const campaigns = await sql<CampanhaRecord[]>`
-      SELECT * FROM config_campanhas WHERE ativo = TRUE ORDER BY id ASC;
-    `;
-
-    for (const campaign of campaigns) {
-      try {
-        const result = await prospectPlaces(campaign.niche, campaign.cidade);
-        await sql`
-          UPDATE config_campanhas
-          SET ultima_execucao = NOW()
-          WHERE id = ${campaign.id};
-        `;
-        console.log(
-          `[Campanhas] ${campaign.niche} / ${campaign.cidade}: ${result.inseridos} novos leads inseridos.`
-        );
-      } catch (err) {
-        console.error(
-          `[Campanhas] Falha na campanha ${campaign.niche} - ${campaign.cidade}:`,
-          err
-        );
-      }
-    }
-  } catch (err) {
-    console.error('[Campanhas] Erro ao carregar campanhas:', err);
-  }
-}
-
-function isAuthorizedAdmin(headerValue: string | string[] | undefined): boolean {
-  if (!ADMIN_API_KEY) return false;
-  const token = Array.isArray(headerValue) ? headerValue[0] : headerValue;
-  return token === ADMIN_API_KEY;
-}
-
-interface EvolutionWebhookBody {
-  event?: string;
-  data?: {
-    key?: {
-      remoteJid?: string;
-      remoteJidAlt?: string;
-      fromMe?: boolean;
-      id?: string;
-    };
-    pushName?: string;
-    message?: {
-      conversation?: string;
-      extendedTextMessage?: { text?: string };
-      imageMessage?: { caption?: string; mimetype?: string };
-    };
-  };
-}
-
-function extractPhoneFromJid(jid?: string, altJid?: string): string | null {
-  const candidates = [jid, altJid].filter((v): v is string => Boolean(v));
-  for (const candidate of candidates) {
-    if (candidate.endsWith('@g.us') || candidate.includes('broadcast')) {
-      return null;
-    }
-    if (candidate.endsWith('@s.whatsapp.net')) {
-      const digits = candidate.split('@')[0]?.replace(/\D/g, '') ?? '';
-      if (/^55\d{10,11}$/.test(digits)) {
-        return digits;
-      }
-    }
-  }
-  return null;
-}
-
-async function bootstrap() {
-  await initDatabase();
-  console.log('[DB] Banco de dados PostgreSQL + pgvector inicializado.');
-
-  // Carrega modelo Xenova/all-MiniLM-L6-v2 e garante seed inicial da knowledge_base sem atrasar /health
-  warmupEmbeddings()
-    .then(async () => {
-      console.log('[Embeddings] Modelo Xenova/all-MiniLM-L6-v2 pronto em CPU.');
-      const [{ total }] = await sql<{ total: number }[]>`
-        SELECT COUNT(*)::int AS total FROM knowledge_base;
-      `;
-      if (total === 0) {
-        const seeded = await seedKnowledgeBase();
-        console.log(`[Seed] knowledge_base populada automaticamente (${seeded.inserted} itens).`);
-      }
-    })
-    .catch((err) => console.error('[Embeddings/Seed] Erro na inicialização:', err));
-
-  const app = Fastify({ logger: false });
-
-  await app.register(cors, {
-    origin: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-  });
-
-  // Painel Web Administrativo
-  app.get('/admin', async (_request, reply) => {
-    return reply.type('text/html; charset=utf-8').send(renderAdminDashboardHtml());
-  });
-
-  // Healthcheck para Easypanel
-  app.get('/health', async (_request, reply) => {
-    try {
-      await sql`SELECT 1;`;
-      return reply.send({ status: 'ok', timestamp: new Date().toISOString() });
-    } catch (err) {
-      return reply.status(503).send({ status: 'error', detail: String(err) });
-    }
-  });
-
-  // Rota pública consumida pelo Cloudflare Pages (SSR)
-  app.get<{ Params: { slug: string } }>('/api/site/:slug', async (request, reply) => {
-    const { slug } = request.params;
-    const [lead] = await sql<LeadRecord[]>`
-      SELECT
-        id,
-        slug,
-        nome,
-        niche,
-        telefone,
-        endereco,
-        cidade,
-        rating,
-        total_avaliacoes,
-        dados_extras,
-        status
-      FROM leads
-      WHERE slug = ${slug}
-      LIMIT 1;
-    `;
-
-    if (!lead) {
-      return reply.status(404).send({ error: 'Site demonstrativo não encontrado.' });
-    }
-
-    reply.header('Cache-Control', 'public, max-age=300');
-    return reply.send(lead);
-  });
-
-  // Webhook Evolution API v2 (messages.upsert)
-  app.post<{ Body: EvolutionWebhookBody }>('/webhook/evolution', async (request, reply) => {
-    const payload = request.body;
-    const eventName = payload?.event?.toLowerCase();
-
-    if (eventName && eventName !== 'messages.upsert') {
-      return reply.send({ ignored: true, reason: 'event_not_handled' });
-    }
-
-    const msgData = payload?.data;
-    const key = msgData?.key;
-
-    if (!key || key.fromMe === true) {
-      return reply.send({ ignored: true, reason: 'from_me_or_empty' });
-    }
-
-    if (key.remoteJid?.endsWith('@g.us') || key.remoteJid === 'status@broadcast') {
-      return reply.send({ ignored: true, reason: 'group_or_status' });
-    }
-
-    const phone = extractPhoneFromJid(key.remoteJid, key.remoteJidAlt);
-    if (!phone) {
-      return reply.send({ ignored: true, reason: 'invalid_sender_jid' });
-    }
-
-    // Verifica se o telefone pertence a um lead prospectado (nunca responde contatos pessoais)
-    // Compara também com variação de 8/9 dígitos caso o WhatsApp omita ou inclua o 9º dígito no JID
-    const phoneWithoutNinth =
-      phone.length === 13 ? `${phone.slice(0, 4)}${phone.slice(5)}` : phone;
-
-    const [lead] = await sql<LeadRecord[]>`
-      SELECT *
-      FROM leads
-      WHERE telefone = ${phone} OR telefone = ${phoneWithoutNinth}
-      LIMIT 1;
-    `;
-
-    if (!lead) {
-      return reply.send({ ignored: true, reason: 'not_a_lead' });
-    }
-
-    if (lead.status === 'descartado') {
-      return reply.send({ ignored: true, reason: 'lead_descartado' });
-    }
-
-    const messageObj = msgData?.message;
-    const textContent =
-      messageObj?.conversation ||
-      messageObj?.extendedTextMessage?.text ||
-      messageObj?.imageMessage?.caption ||
-      '';
-
-    let imageMedia = null;
-    if (messageObj?.imageMessage) {
-      try {
-        imageMedia = await getBase64FromMediaMessage(key as Record<string, unknown>);
-      } catch (err) {
-        console.error(`[Webhook] Falha ao baixar mídia do lead ${lead.id}:`, err);
-      }
-    }
-
-    if (!textContent.trim() && !imageMedia) {
-      return reply.send({ ignored: true, reason: 'unsupported_message_type' });
-    }
-
-    await enqueueInboundMessage(lead, textContent, imageMedia);
-    return reply.send({ ok: true, lead_id: lead.id });
-  });
-
-  // Rota administrativa: dispara prospecção manual e/ou cadastra campanha recorrente
-  app.post<{
-    Body: { niche?: string; cidade?: string; salvar_campanha?: boolean };
-  }>('/api/admin/prospectar', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-
-    const niche = request.body?.niche?.trim();
-    const cidade = request.body?.cidade?.trim();
-    const salvarCampanha = Boolean(request.body?.salvar_campanha);
-
-    if (!niche || !cidade) {
-      return reply.status(400).send({ error: 'Campos "niche" e "cidade" são obrigatórios.' });
-    }
-
-    if (salvarCampanha) {
-      await sql`
-        INSERT INTO config_campanhas (niche, cidade, ativo, ultima_execucao)
-        VALUES (${niche}, ${cidade}, TRUE, NOW())
-        ON CONFLICT (LOWER(niche), LOWER(cidade))
-        DO UPDATE SET ativo = TRUE, ultima_execucao = NOW();
-      `;
-    }
-
-    const summary = await prospectPlaces(niche, cidade);
-    return reply.send({ ok: true, ...summary });
-  });
-
-  // Rota administrativa: resumo do funil
-  app.get('/api/admin/stats', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-
-    const statusRows = await sql<{ status: string; total: number }[]>`
-      SELECT status, COUNT(*)::int AS total
-      FROM leads
-      GROUP BY status;
-    `;
-
-    const [{ total_mensagens }] = await sql<{ total_mensagens: number }[]>`
-      SELECT COUNT(*)::int AS total_mensagens FROM mensagens;
-    `;
-
-    const [{ disparos_hoje }] = await sql<{ disparos_hoje: number }[]>`
-      SELECT COUNT(*)::int AS disparos_hoje
-      FROM leads
-      WHERE status != 'novo'
-        AND ultimo_contato >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo';
-    `;
-
-    const [{ leads_hoje }] = await sql<{ leads_hoje: number }[]>`
-      SELECT COUNT(*)::int AS leads_hoje
-      FROM leads
-      WHERE created_at >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo';
-    `;
-
-    const funil: Record<string, number> = {
-      novo: 0,
-      enviado: 0,
-      em_negociacao: 0,
-      fechado: 0,
-      descartado: 0,
-    };
-
-    for (const row of statusRows) {
-      funil[row.status] = row.total;
-    }
-
-    return reply.send({
-      funil,
-      total_leads: Object.values(funil).reduce((acc, n) => acc + n, 0),
-      leads_hoje,
-      total_mensagens,
-      disparos_hoje,
-      limite_diario: MAX_DAILY_OUTREACH,
-      preview_domain: PREVIEW_DOMAIN,
-      pix_key: process.env.PIX_KEY || '',
-      pix_owner: process.env.PIX_OWNER || '',
-    });
-  });
-
-  // Eventos e histórico de logs em tempo real
-  app.get('/api/admin/logs', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-
-    const messages = await sql`
-      SELECT
-        m.id,
-        m.direcao,
-        m.conteudo,
-        m.created_at,
-        l.nome AS lead_nome,
-        l.status AS lead_status
-      FROM mensagens m
-      JOIN leads l ON l.id = m.lead_id
-      ORDER BY m.created_at DESC
-      LIMIT 20;
-    `;
-
-    const recentLeads = await sql`
-      SELECT id, nome, status, created_at, ultimo_contato, niche, cidade
-      FROM leads
-      ORDER BY created_at DESC
-      LIMIT 10;
-    `;
-
-    return reply.send({ messages, recentLeads });
-  });
-
-  // Lista leads com busca, filtro por status e contagem de mensagens
-  app.get<{
-    Querystring: { status?: string; search?: string; limit?: string };
-  }>('/api/admin/leads', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-
-    const status = request.query.status?.trim() || null;
-    const search = request.query.search?.trim() ? `%${request.query.search.trim()}%` : null;
-    const limit = Math.min(Number(request.query.limit || 100), 300);
-
-    const leads = await sql`
-      SELECT
-        l.*,
-        (SELECT COUNT(*)::int FROM mensagens m WHERE m.lead_id = l.id) AS message_count
-      FROM leads l
-      WHERE (${status}::text IS NULL OR l.status = ${status})
-        AND (
-          ${search}::text IS NULL
-          OR l.nome ILIKE ${search}
-          OR l.cidade ILIKE ${search}
-          OR l.telefone ILIKE ${search}
-        )
-      ORDER BY l.ultimo_contato DESC NULLS LAST, l.id DESC
-      LIMIT ${limit};
-    `;
-
-    return reply.send({ leads });
-  });
-
-  // Histórico de mensagens de um lead
-  app.get<{ Params: { id: string } }>('/api/admin/leads/:id/messages', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-
-    const leadId = Number(request.params.id);
-    const [lead] = await sql<LeadRecord[]>`SELECT * FROM leads WHERE id = ${leadId} LIMIT 1;`;
-    if (!lead) {
-      return reply.status(404).send({ error: 'Lead não encontrado.' });
-    }
-
-    const messages = await sql`
-      SELECT id, lead_id, direcao, conteudo, created_at
-      FROM mensagens
-      WHERE lead_id = ${leadId}
-      ORDER BY created_at ASC, id ASC;
-    `;
-
-    return reply.send({ lead, messages });
-  });
-
-  // Atualiza manualmente o status de um lead
-  app.patch<{ Params: { id: string }; Body: { status?: LeadStatus } }>(
-    '/api/admin/leads/:id/status',
-    async (request, reply) => {
-      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-        return reply.status(401).send({ error: 'Não autorizado.' });
-      }
-
-      const leadId = Number(request.params.id);
-      const status = request.body?.status;
-      const valid: LeadStatus[] = ['novo', 'enviado', 'em_negociacao', 'fechado', 'descartado'];
-      if (!status || !valid.includes(status)) {
-        return reply.status(400).send({ error: 'Status inválido.' });
-      }
-
-      await sql`UPDATE leads SET status = ${status} WHERE id = ${leadId};`;
-      return reply.send({ ok: true });
-    }
-  );
-
-  // Envia mensagem manual pelo painel para o WhatsApp do lead
-  app.post<{ Params: { id: string }; Body: { message?: string } }>(
-    '/api/admin/leads/:id/send',
-    async (request, reply) => {
-      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-        return reply.status(401).send({ error: 'Não autorizado.' });
-      }
-
-      const leadId = Number(request.params.id);
-      const text = request.body?.message?.trim();
-      if (!text) {
-        return reply.status(400).send({ error: 'Mensagem vazia.' });
-      }
-
-      const [lead] = await sql<LeadRecord[]>`SELECT * FROM leads WHERE id = ${leadId} LIMIT 1;`;
-      if (!lead) {
-        return reply.status(404).send({ error: 'Lead não encontrado.' });
-      }
-
-      await sendPresence(lead.telefone, 'composing', 1000).catch(() => undefined);
-      await sendText(lead.telefone, text, 1000);
-      await sql`
-        INSERT INTO mensagens (lead_id, direcao, conteudo)
-        VALUES (${lead.id}, 'outbound', ${text});
-      `;
-      await sql`
-        UPDATE leads
-        SET
-          status = CASE WHEN status = 'novo' THEN 'enviado' ELSE status END,
-          ultimo_contato = NOW()
-        WHERE id = ${lead.id};
-      `;
-
-      return reply.send({ ok: true });
-    }
-  );
-
-  // Dispara manualmente 1 outreach imediato da fila (sem jitter)
-  app.post('/api/admin/outreach/run', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-    const result = await runSafeOutreachCycle(true);
-    return reply.send(result);
-  });
-
-  // Gerencia campanhas recorrentes
-  app.get('/api/admin/campaigns', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-    const campaigns = await sql<CampanhaRecord[]>`
-      SELECT * FROM config_campanhas ORDER BY id DESC;
-    `;
-    return reply.send({ campaigns });
-  });
-
-  app.patch<{ Params: { id: string }; Body: { ativo?: boolean } }>(
-    '/api/admin/campaigns/:id',
-    async (request, reply) => {
-      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-        return reply.status(401).send({ error: 'Não autorizado.' });
-      }
-      const id = Number(request.params.id);
-      const ativo = Boolean(request.body?.ativo);
-      await sql`UPDATE config_campanhas SET ativo = ${ativo} WHERE id = ${id};`;
-      return reply.send({ ok: true });
-    }
-  );
-
-  app.delete<{ Params: { id: string } }>('/api/admin/campaigns/:id', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-    await sql`DELETE FROM config_campanhas WHERE id = ${Number(request.params.id)};`;
-    return reply.send({ ok: true });
-  });
-
-  // Gerencia base de conhecimento RAG (pgvector)
-  app.get('/api/admin/knowledge', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-    const items = await sql`
-      SELECT id, categoria, conteudo FROM knowledge_base ORDER BY id DESC;
-    `;
-    return reply.send({ items });
-  });
-
-  app.post<{ Body: { categoria?: string; conteudo?: string } }>(
-    '/api/admin/knowledge',
-    async (request, reply) => {
-      if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-        return reply.status(401).send({ error: 'Não autorizado.' });
-      }
-      const categoria = request.body?.categoria?.trim();
-      const conteudo = request.body?.conteudo?.trim();
-      if (!categoria || !conteudo) {
-        return reply.status(400).send({ error: 'Categoria e conteúdo são obrigatórios.' });
-      }
-      const vector = await generateEmbedding(`${categoria}: ${conteudo}`);
-      const [inserted] = await sql`
-        INSERT INTO knowledge_base (categoria, conteudo, embedding)
-        VALUES (${categoria}, ${conteudo}, ${toPgVector(vector)}::vector)
-        RETURNING id, categoria, conteudo;
-      `;
-      return reply.send({ ok: true, item: inserted });
-    }
-  );
-
-  app.delete<{ Params: { id: string } }>('/api/admin/knowledge/:id', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-    await sql`DELETE FROM knowledge_base WHERE id = ${Number(request.params.id)};`;
-    return reply.send({ ok: true });
-  });
-
-  // Status da conexão Evolution API + QR Code
-  app.get<{ Querystring: { qr?: string } }>('/api/admin/evolution', async (request, reply) => {
-    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
-      return reply.status(401).send({ error: 'Não autorizado.' });
-    }
-    try {
-      const info = await getConnectionInfo(request.query.qr === '1');
-      return reply.send(info);
-    } catch (err) {
-      return reply.status(502).send({
-        error: err instanceof Error ? err.message : 'Falha ao consultar Evolution API.',
-      });
-    }
-  });
-
-  // Agendamento de disparos: segunda a sexta, 09:00 às 17:59, a cada 12 minutos
-  cron.schedule(
-    '*/12 9-17 * * 1-5',
-    () => {
-      void runSafeOutreachCycle();
-    },
-    { timezone: 'America/Sao_Paulo' }
-  );
-
-  // Agendamento diário de campanhas recorrentes às 08:00 (segunda a sexta)
-  cron.schedule(
-    '0 8 * * 1-5',
-    () => {
-      void runScheduledCampaigns();
-    },
-    { timezone: 'America/Sao_Paulo' }
-  );
-
-  await app.listen({ port: PORT, host: HOST });
-  console.log(`[Server] Flash Prospector rodando em http://${HOST}:${PORT}`);
-}
-
-bootstrap().catch((err) => {
-  console.error('[Fatal] Falha ao iniciar Flash Prospector:', err);
-  process.exit(1);
+let nextOutreachTimer: NodeJS.Timeout | null = null;
+
+const fastify = Fastify({
+  logger: {
+    level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+  },
 });
+
+// Habilita CORS irrestrito para o painel admin e o frontend Pages
+await fastify.register(cors, {
+  origin: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key'],
+});
+
+// Middleware opcional de autenticação para endpoints protegidos
+function verifyAdminAuth(req: any, reply: any, done: () => void) {
+  if (!ADMIN_API_KEY) {
+    return done();
+  }
+  const token = req.headers['x-api-key'] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  if (token !== ADMIN_API_KEY) {
+    reply.status(401).send({ error: 'Acesso não autorizado. Chave de API inválida.' });
+    return;
+  }
+  done();
+}
+
+// =========================================================================
+// ROTAS DE FRONTEND & DASHBOARD ADMIN
+// =========================================================================
+
+fastify.get('/', async (req, reply) => {
+  reply.type('text/html; charset=utf-8').send(renderAdminDashboardHtml());
+});
+
+fastify.get('/admin', async (req, reply) => {
+  reply.type('text/html; charset=utf-8').send(renderAdminDashboardHtml());
+});
+
+// =========================================================================
+// ROTAS DE SAÚDE E STATUS DO SISTEMA
+// =========================================================================
+
+fastify.get('/api/system/health', async () => {
+  let pgOk = false;
+  try {
+    const [row] = await sql<{ ok: number }[]>`SELECT 1 AS ok;`;
+    pgOk = row?.ok === 1;
+  } catch {}
+
+  let evolutionState = 'offline';
+  try {
+    const evoInfo = await getConnectionInfo(false);
+    evolutionState = evoInfo.state;
+  } catch {}
+
+  return {
+    postgres: pgOk ? 'online' : 'offline',
+    evolution: evolutionState,
+    deepseek: 'operacional',
+    automacao_ativa: isAutomationActive,
+    horario_comercial: isWithinBusinessHours(),
+  };
+});
+
+fastify.post('/api/system/toggle-automation', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const { active } = (req.body as { active?: boolean }) || {};
+  isAutomationActive = active ?? !isAutomationActive;
+  await logActivity('sistema', 'toggle_automacao', `Automação global ${isAutomationActive ? 'ativada' : 'pausada'}.`);
+  return { active: isAutomationActive };
+});
+
+// =========================================================================
+// ROTAS DO MÓDULO DE GOVERNANÇA DA IA
+// =========================================================================
+
+fastify.get('/api/governance/config', async () => {
+  return getGovernanceConfig();
+});
+
+fastify.put('/api/governance/config', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const updated = await updateGovernanceConfig(req.body);
+  return updated;
+});
+
+fastify.get('/api/governance/objections', async (req: any) => {
+  const q = req.query?.q as string | undefined;
+  return listObjections(q);
+});
+
+fastify.post('/api/governance/objections', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const item = await upsertObjection(req.body);
+  return item;
+});
+
+fastify.delete('/api/governance/objections/:id', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const id = Number(req.params.id);
+  const success = await deleteObjection(id);
+  return { success };
+});
+
+fastify.post('/api/governance/revectorize', { preHandler: verifyAdminAuth }, async () => {
+  const res = await revectorizeAllObjections();
+  return res;
+});
+
+fastify.post('/api/governance/sandbox', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const result = await runSandboxSimulation(req.body);
+  return result;
+});
+
+// =========================================================================
+// ROTAS ETAPA 1: MINERAÇÃO INTELIGENTE & SAFRAS
+// =========================================================================
+
+fastify.get('/api/stage1/historico', async () => {
+  const rows = await sql<PesquisaHistoricoRecord[]>`
+    SELECT * FROM pesquisas_historico
+    ORDER BY ultima_execucao DESC
+    LIMIT 50;
+  `;
+  return rows;
+});
+
+fastify.post('/api/stage1/estrategista', { preHandler: verifyAdminAuth }, async () => {
+  return runMarketStrategist();
+});
+
+fastify.post('/api/stage1/varredura', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const { nicho, cidade, maxPages } = req.body || {};
+  if (!nicho || !cidade) {
+    return { error: 'nicho e cidade são obrigatórios.' };
+  }
+  return runFullSerpApiPagination(nicho, cidade, maxPages);
+});
+
+fastify.post('/api/stage1/filtro-deterministico', { preHandler: verifyAdminAuth }, async () => {
+  return runDeterministicFilters();
+});
+
+fastify.post('/api/stage1/limpeza-lote', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const batchSize = Number(req.body?.batchSize || 20);
+  return runBatchAiCleaning(batchSize);
+});
+
+fastify.post('/api/stage1/agendar-lotes', { preHandler: verifyAdminAuth }, async () => {
+  return scheduleDailyBatches();
+});
+
+fastify.get('/api/stage1/lotes', async () => {
+  const rows = await sql<LoteSafraRecord[]>`
+    SELECT * FROM lotes_safras
+    ORDER BY data_agendada ASC, id ASC;
+  `;
+  return rows;
+});
+
+// =========================================================================
+// ROTAS ETAPA 2: GERAÇÃO DE SITES DEMONSTRATIVOS
+// =========================================================================
+
+fastify.post('/api/stage2/gerar-sites/:loteId', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const loteId = Number(req.params.loteId);
+  return enrichLoteSites(loteId);
+});
+
+fastify.post('/api/stage2/healthcheck/:loteId', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const loteId = Number(req.params.loteId);
+  const { previewDomain } = req.body || {};
+  return validateLoteHealthcheck(loteId, previewDomain);
+});
+
+// Rota consumida pelo frontend Pages para obter os dados do site por slug
+fastify.get('/api/preview/:slug', async (req: any, reply) => {
+  const slug = String(req.params.slug).trim();
+  const [lead] = await sql<LeadRecord[]>`
+    SELECT id, slug, nome, nome_limpo, niche, sub_nicho, telefone, endereco, cidade, rating, total_avaliacoes, dados_extras, status, site_payload
+    FROM leads
+    WHERE slug = ${slug}
+    LIMIT 1;
+  `;
+
+  if (!lead) {
+    reply.status(404).send({ error: 'Lead não encontrado.' });
+    return;
+  }
+
+  return lead;
+});
+
+// =========================================================================
+// ROTAS ETAPA 3: DISPAROS, VENDAS & WEBHOOK EVOLUTION
+// =========================================================================
+
+fastify.get('/api/stage3/fila-dia', async () => {
+  const [loteHoje] = await sql<LoteSafraRecord[]>`
+    SELECT * FROM lotes_safras
+    WHERE data_agendada <= CURRENT_DATE
+      AND status IN ('pronto_para_disparo', 'em_disparo')
+    ORDER BY data_agendada ASC, id ASC
+    LIMIT 1;
+  `;
+
+  let leads: LeadRecord[] = [];
+  if (loteHoje) {
+    leads = await sql<LeadRecord[]>`
+      SELECT * FROM leads WHERE lote_id = ${loteHoje.id} ORDER BY id ASC;
+    `;
+  }
+
+  return { lote: loteHoje || null, leads };
+});
+
+fastify.post('/api/stage3/disparar-proximo', { preHandler: verifyAdminAuth }, async () => {
+  return triggerNextScheduledOutreach();
+});
+
+fastify.post('/api/stage3/followup-24h', { preHandler: verifyAdminAuth }, async () => {
+  return run24hFollowUpWorker();
+});
+
+// Webhook da Evolution API v2
+fastify.post('/api/evolution/webhook', async (req: any) => {
+  try {
+    return await handleInboundWebhook(req.body);
+  } catch (err: any) {
+    console.error('[EvolutionWebhook] Erro no processamento:', err);
+    return { ok: false, error: err.message };
+  }
+});
+
+// =========================================================================
+// ROTAS CRM, LEADS E AUDITORIA
+// =========================================================================
+
+fastify.get('/api/leads', async (req: any) => {
+  const status = req.query?.status as string | undefined;
+  const search = req.query?.search as string | undefined;
+
+  let query = sql`SELECT * FROM leads`;
+
+  if (status && status !== 'todos') {
+    query = sql`${query} WHERE status = ${status}`;
+  }
+
+  if (search && search.trim()) {
+    const term = `%${search.trim()}%`;
+    const clause = status && status !== 'todos' ? sql`AND` : sql`WHERE`;
+    query = sql`${query} ${clause} (nome ILIKE ${term} OR cidade ILIKE ${term} OR telefone ILIKE ${term})`;
+  }
+
+  query = sql`${query} ORDER BY rating DESC NULLS LAST, total_avaliacoes DESC NULLS LAST, id DESC LIMIT 100;`;
+  return query;
+});
+
+fastify.get('/api/leads/:id', async (req: any, reply) => {
+  const id = Number(req.params.id);
+  const [lead] = await sql<LeadRecord[]>`SELECT * FROM leads WHERE id = ${id} LIMIT 1;`;
+  if (!lead) {
+    reply.status(404).send({ error: 'Lead não encontrado.' });
+    return;
+  }
+  const mensagens = await sql`SELECT * FROM mensagens WHERE lead_id = ${id} ORDER BY id ASC;`;
+  return { lead, mensagens };
+});
+
+fastify.post('/api/leads/:id/assumir', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const id = Number(req.params.id);
+  await sql`
+    UPDATE leads
+    SET status = 'transbordo_humano', ia_ativa = FALSE, ultimo_contato = NOW()
+    WHERE id = ${id};
+  `;
+  await logActivity('etapa_3', 'assumir_lead', `Atendente humano assumiu o lead #${id}. IA pausada.`);
+  return { success: true };
+});
+
+fastify.post('/api/leads/:id/pausar-ia', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const id = Number(req.params.id);
+  const { ativa } = req.body || {};
+  await sql`
+    UPDATE leads
+    SET ia_ativa = ${Boolean(ativa)}
+    WHERE id = ${id};
+  `;
+  return { success: true, ia_ativa: Boolean(ativa) };
+});
+
+fastify.post('/api/leads/:id/mensagem', { preHandler: verifyAdminAuth }, async (req: any) => {
+  const id = Number(req.params.id);
+  const { texto } = req.body || {};
+  if (!texto || !texto.trim()) {
+    return { error: 'Texto da mensagem é obrigatório.' };
+  }
+
+  const [lead] = await sql<LeadRecord[]>`SELECT * FROM leads WHERE id = ${id} LIMIT 1;`;
+  if (!lead) return { error: 'Lead não encontrado.' };
+
+  await sendPresence(lead.telefone, 'composing', 1500).catch(() => undefined);
+  await sendText(lead.telefone, texto.trim(), 1200);
+
+  await sql`
+    INSERT INTO mensagens (lead_id, direcao, conteudo)
+    VALUES (${lead.id}, 'outbound', ${texto.trim()});
+  `;
+
+  await sql`UPDATE leads SET ultimo_contato = NOW() WHERE id = ${lead.id};`;
+
+  return { success: true };
+});
+
+fastify.get('/api/logs', async (req: any) => {
+  const etapa = req.query?.etapa as string | undefined;
+  if (etapa && etapa !== 'todas') {
+    return sql`SELECT * FROM logs_atividades WHERE etapa = ${etapa} ORDER BY created_at DESC LIMIT 50;`;
+  }
+  return sql`SELECT * FROM logs_atividades ORDER BY created_at DESC LIMIT 50;`;
+});
+
+// KPIs para os 4 cards da Visão Geral
+fastify.get('/api/kpis', async () => {
+  const [{ total_leads }] = await sql<{ total_leads: number }[]>`SELECT COUNT(*)::int AS total_leads FROM leads;`;
+  const [{ leads_hoje }] = await sql<{ leads_hoje: number }[]>`
+    SELECT COUNT(*)::int AS leads_hoje
+    FROM leads
+    WHERE created_at >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo');
+  `;
+  const [{ disparos_hoje }] = await sql<{ disparos_hoje: number }[]>`
+    SELECT COUNT(*)::int AS disparos_hoje
+    FROM mensagens
+    WHERE direcao = 'outbound'
+      AND created_at >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo');
+  `;
+  const [{ negociacoes_ativas }] = await sql<{ negociacoes_ativas: number }[]>`
+    SELECT COUNT(*)::int AS negociacoes_ativas
+    FROM leads
+    WHERE status IN ('em_negociacao', 'followup_enviado', 'transbordo_humano');
+  `;
+  const [{ total_fechados }] = await sql<{ total_fechados: number }[]>`
+    SELECT COUNT(*)::int AS total_fechados
+    FROM leads
+    WHERE status = 'fechado';
+  `;
+
+  const config = await getGovernanceConfig();
+  const precoCheio = Number(config.preco_cheio) || 297;
+  const faturamentoTotal = total_fechados * precoCheio;
+
+  return {
+    total_leads,
+    leads_hoje,
+    disparos_hoje,
+    limite_diario: 20, // 20 leads do lote do dia
+    negociacoes_ativas,
+    total_fechados,
+    faturamento_total: faturamentoTotal,
+    preco_unitario: precoCheio,
+  };
+});
+
+// =========================================================================
+// AGENDADORES EM SEGUNDO PLANO (CRON & JITTER ANTI-BAN)
+// =========================================================================
+
+function planNextOutreachTick() {
+  if (nextOutreachTimer) {
+    clearTimeout(nextOutreachTimer);
+  }
+
+  const jitterMs = getAntiBanJitterMs();
+  console.log(`[Scheduler] Próximo disparo cadenciado agendado em ${Math.round(jitterMs / 60000)} minutos.`);
+
+  nextOutreachTimer = setTimeout(async () => {
+    nextOutreachTimer = null;
+    if (isAutomationActive) {
+      try {
+        await triggerNextScheduledOutreach();
+      } catch (err) {
+        console.error('[Scheduler] Erro no ciclo de disparo:', err);
+      }
+    }
+    planNextOutreachTick();
+  }, jitterMs);
+}
+
+// Inicia o agendador de disparo anti-ban se a automação estiver ativa
+planNextOutreachTick();
+
+// Follow-up leve de 24h a cada hora durante horário comercial
+cron.schedule('0 10-18 * * 1-6', async () => {
+  if (isAutomationActive) {
+    console.log('[Scheduler] Executando verificação de follow-up 24h...');
+    try {
+      await run24hFollowUpWorker();
+    } catch (err) {
+      console.error('[Scheduler] Erro no worker de follow-up:', err);
+    }
+  }
+});
+
+// =========================================================================
+// INICIALIZAÇÃO DO SERVIDOR
+// =========================================================================
+
+async function startServer() {
+  try {
+    console.log('--- Inicializando Flash Prospector 2.0 (Autonomous B2B Engine) ---');
+    await initDatabase();
+    console.log('✓ Banco de dados PostgreSQL 16 + pgvector inicializado com sucesso.');
+
+    void warmupEmbeddings().catch((err) => {
+      console.warn('[Embeddings] Aviso durante warmup de embeddings:', err.message);
+    });
+
+    await fastify.listen({ port: PORT, host: HOST });
+    console.log(`✓ Servidor HTTP ouvindo em http://${HOST}:${PORT}`);
+  } catch (err) {
+    console.error('Falha crítica ao iniciar servidor:', err);
+    process.exit(1);
+  }
+}
+
+void startServer();
