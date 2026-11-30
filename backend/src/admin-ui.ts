@@ -691,6 +691,181 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       border: 1px solid rgba(0, 229, 255, 0.2);
       margin-bottom: 1.5rem;
     }
+
+    /* Visual Pipeline Stepper */
+    .pipeline-stepper {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .stepper-card {
+      background: linear-gradient(145deg, rgba(21, 28, 46, 0.75) 0%, rgba(16, 21, 34, 0.95) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.15rem 1.2rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .stepper-card:hover {
+      border-color: rgba(0, 229, 255, 0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .stepper-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+      color: var(--cyan-accent);
+    }
+    .stepper-info {
+      flex: 1;
+    }
+    .stepper-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cyan-accent);
+      background: rgba(0, 229, 255, 0.1);
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      margin-bottom: 0.35rem;
+    }
+    .stepper-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.25rem;
+    }
+    .stepper-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Template Archetypes Grid */
+    .templates-showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+    .template-archetype-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .template-archetype-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--archetype-accent, var(--cyan-accent));
+    }
+    .template-archetype-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+    .archetype-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .archetype-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .archetype-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .btn-archetype-demo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: #fff;
+      transition: all 0.16s ease;
+    }
+    .btn-archetype-demo:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--cyan-accent);
+      color: var(--cyan-accent);
+    }
+
+    /* Pulse animation for Anti-Ban */
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulse-ring 2s infinite;
+      margin-right: 0.4rem;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Preset Chips */
+    .btn-preset-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 0.28rem 0.7rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .btn-preset-chip:hover {
+      background: rgba(0, 229, 255, 0.15);
+      border-color: var(--cyan-accent);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
@@ -969,41 +1144,113 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       <!-- TAB 2: ETAPA 1 (MINERAÇÃO & SAFRAS) -->
       <div id="tab-stage1" class="tab-pane hidden">
         <div class="info-callout">
-          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Etapa 1: Mineração Inteligente e Agendamento de Safras</h3>
-          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
-            O agente estrategista via DeepSeek analisa o histórico com quarentena (45-60 dias) e seleciona o par Nicho + Cidade. A varredura SerpApi consome todas as páginas até esgotar, aplica o filtro determinístico celular/nota e o lote de limpeza IA (sem site ou só redes/linktree). Por fim, agrupa em lotes fechados de 20 leads.
-          </p>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+            <div>
+              <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem; display:flex; align-items:center; gap:0.55rem;">
+                <span>🎯</span> Etapa 1: Mineração Inteligente &amp; Formação de Safras
+              </h3>
+              <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5; max-width:860px;">
+                Estrategista autônomo DeepSeek com quarentena (45-60 dias) para alternância de nichos e cidades do Brasil. A varredura SerpApi extrai o Google Maps com paginação contínua (start = 0, 20, 40...) até esgotar, aplica o filtro determinístico (celular DDD móvel 9 + nota Google >= 3.5), executa o pente fino IA (sem site ou só redes sociais) e enfileira em safras estritas de 20 leads diários.
+              </p>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <span class="kpi-badge-pill" style="font-size:0.75rem; padding:0.35rem 0.75rem;">Proteção Anti-Ban: 20 Leads/Dia</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Pipeline Stepper Etapa 1 -->
+        <div class="pipeline-stepper">
+          <div class="stepper-card">
+            <div class="stepper-icon-box">🧠</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 1.1 • Estrategista</span>
+              <div class="stepper-title">Inteligência de Mercado</div>
+              <div class="stepper-desc">DeepSeek analisa pares de nicho + cidade sem saturação com quarentena de 45-60 dias.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">🗺️</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 1.1 • SerpApi</span>
+              <div class="stepper-title">Varredura Google Maps</div>
+              <div class="stepper-desc">Extração completa e contínua (start = 0, 20, 40...) com geocoding até esgotar a cidade.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">🔍</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 1.2 • Pente Fino</span>
+              <div class="stepper-title">Filtro Determinístico &amp; IA</div>
+              <div class="stepper-desc">Validação de celular (DDD móvel 9), nota >= 3.5 e triagem de empresas sem site ou só redes.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">📦</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 1.3 • Safras</span>
+              <div class="stepper-title">Lotes Fechados de 20</div>
+              <div class="stepper-desc">Agrupamento estrito de 20 leads por safra diária para blindagem e aquecimento do WhatsApp.</div>
+            </div>
+          </div>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
           <!-- Estrategista IA -->
           <div class="crm-card">
-            <h2 class="crm-card-title" style="margin-bottom: 1rem;">1.1 Estrategista de Mercado IA</h2>
-            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">
-              Solicite à IA a indicação do melhor par Nicho + Cidade do Brasil com base nas pesquisas já esgotadas.
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.85rem;">
+              <h2 class="crm-card-title">1.1 Estrategista de Mercado IA</h2>
+              <span style="font-size:0.72rem; color:var(--cyan-accent); font-weight:700; background:rgba(0,229,255,0.1); padding:0.2rem 0.55rem; border-radius:999px;">
+                DeepSeek Autônomo
+              </span>
+            </div>
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem; line-height:1.45;">
+              Solicite à IA a indicação do próximo par de Nicho + Cidade com maior potencial de conversão no Brasil respeitando o histórico de quarentena.
             </p>
-            <div id="estrategista-result" style="padding: 1rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); margin-bottom: 1rem; font-size: 0.86rem;">
-              <em>Nenhuma recomendação solicitada nesta sessão.</em>
+            <div id="estrategista-result" style="padding: 1rem 1.15rem; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); margin-bottom: 1.15rem; font-size: 0.86rem; min-height: 85px; display:flex; flex-direction:column; justify-content:center;">
+              <em style="color:var(--text-muted);">Clique no botão abaixo para consultar a recomendação do Estrategista IA.</em>
             </div>
             <button id="btn-consultar-estrategista" class="btn-mine-primary" style="width: 100%; justify-content: center;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               Consultar Próximo Nicho + Cidade
             </button>
           </div>
 
           <!-- Varredura Manual ou Automática -->
           <div class="crm-card">
-            <h2 class="crm-card-title" style="margin-bottom: 1rem;">1.1 Executar Varredura SerpApi Completa</h2>
-            <form id="form-varredura-manual">
-              <div style="margin-bottom: 0.75rem;">
-                <label class="form-label">Nicho</label>
-                <input id="input-varredura-nicho" type="text" class="form-input-control" placeholder="barbearia | estetica | oficina..." required />
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.85rem;">
+              <h2 class="crm-card-title">1.1 Executar Varredura SerpApi Google Maps</h2>
+              <span style="font-size:0.72rem; color:#10b981; font-weight:700; background:rgba(16,185,129,0.1); padding:0.2rem 0.55rem; border-radius:999px;">
+                Google Maps API
+              </span>
+            </div>
+            
+            <!-- Quick Chips -->
+            <div style="margin-bottom:0.85rem;">
+              <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.4rem; text-transform:uppercase; font-weight:600;">Sugestões Rápidas de Nichos:</div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                <button type="button" class="btn-preset-chip" data-nicho="barbearia" data-cidade="Campina Grande, PB">✂️ Barbearia</button>
+                <button type="button" class="btn-preset-chip" data-nicho="clinica estetica" data-cidade="Londrina, PR">✨ Estética</button>
+                <button type="button" class="btn-preset-chip" data-nicho="oficina mecanica" data-cidade="Maringá, PR">🚗 Oficina</button>
+                <button type="button" class="btn-preset-chip" data-nicho="consultorio odontologico" data-cidade="Joinville, SC">🩺 Odonto / Clínica</button>
+                <button type="button" class="btn-preset-chip" data-nicho="restaurante bistro" data-cidade="Blumenau, SC">🍽️ Bistrô</button>
               </div>
-              <div style="margin-bottom: 1rem;">
-                <label class="form-label">Cidade / Região</label>
-                <input id="input-varredura-cidade" type="text" class="form-input-control" placeholder="Campina Grande, PB" required />
+            </div>
+
+            <form id="form-varredura-manual">
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom: 0.95rem;">
+                <div>
+                  <label class="form-label">Nicho / Segmento</label>
+                  <input id="input-varredura-nicho" type="text" class="form-input-control" placeholder="barbearia | estetica | oficina..." required />
+                </div>
+                <div>
+                  <label class="form-label">Cidade / Região (UF)</label>
+                  <input id="input-varredura-cidade" type="text" class="form-input-control" placeholder="Campina Grande, PB" required />
+                </div>
               </div>
               <button type="submit" id="btn-executar-varredura" class="btn-mine-primary" style="width: 100%; justify-content: center;">
-                Iniciar Varredura (start = 0, 20, 40...)
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                Iniciar Varredura SerpApi (start = 0, 20, 40...)
               </button>
             </form>
           </div>
@@ -1011,23 +1258,41 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 
         <!-- Pipeline de Processamento e Lotes -->
         <div class="crm-card" style="margin-bottom: 1.5rem;">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">1.2 e 1.3: Pipeline de Qualificação &amp; Lotes de 20</h2>
-          <div style="display:flex; flex-wrap:wrap; gap: 0.85rem; margin-bottom: 1.25rem;">
-            <button id="btn-filtro-deterministico" class="btn-action-ghost" style="padding:0.6rem 1rem;">
-              1.2 Executar Filtro Determinístico (Celular + Nota)
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.85rem; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <h2 class="crm-card-title">1.2 e 1.3: Pipeline de Qualificação &amp; Agendamento de Safras</h2>
+              <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.2rem;">
+                Execute os passos de qualificação sequencialmente para refinar a base bruta de mineração até a formação de lotes fechados:
+              </p>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+              <span class="archetype-tag" style="color:#10b981;">✓ Celular DDD 9</span>
+              <span class="archetype-tag" style="color:#38bdf8;">✓ Google >= 3.5★</span>
+              <span class="archetype-tag" style="color:#f59e0b;">✓ Sem Site / Redes</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap: 0.85rem; padding: 1rem; border-radius: 12px; background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle);">
+            <button id="btn-filtro-deterministico" class="btn-action-ghost" style="padding:0.7rem 1.15rem; font-weight:700;">
+              <span>1️⃣</span> 1.2 Filtro Determinístico (Celular + Nota)
             </button>
-            <button id="btn-limpeza-lote" class="btn-action-ghost" style="padding:0.6rem 1rem;">
-              1.2 Pente Fino IA em Lote (Website + SEO)
+            <button id="btn-limpeza-lote" class="btn-action-ghost" style="padding:0.7rem 1.15rem; font-weight:700;">
+              <span>2️⃣</span> 1.2 Pente Fino IA (Sem Site / Redes)
             </button>
-            <button id="btn-agendar-lotes" class="btn-mine-primary" style="padding:0.6rem 1rem;">
-              1.3 Agendar Lotes de Exatamente 20 Leads
+            <button id="btn-agendar-lotes" class="btn-mine-primary" style="padding:0.7rem 1.25rem;">
+              <span>3️⃣</span> 1.3 Agendar Lotes Fechados de 20 Leads
             </button>
           </div>
         </div>
 
         <!-- Tabela de Lotes Agendados -->
         <div class="crm-card">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Lotes de Safras Enfileirados (20 Leads por Dia)</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+            <h2 class="crm-card-title">Lotes de Safras Enfileirados (20 Leads por Dia)</h2>
+            <span style="font-size:0.8rem; color:var(--text-muted);">
+              Agendamentos para os próximos dias úteis
+            </span>
+          </div>
           <div class="crm-table-wrapper">
             <table class="crm-table">
               <thead>
@@ -1041,7 +1306,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
                 </tr>
               </thead>
               <tbody id="table-lotes-body">
-                <tr><td colspan="6" style="text-align:center;padding:2rem;">Nenhum lote criado ainda.</td></tr>
+                <tr><td colspan="6" style="text-align:center;padding:2.5rem;color:var(--text-muted);">Nenhum lote criado ainda. Realize a mineração e execute o agendador acima.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1051,10 +1316,142 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       <!-- TAB 3: ETAPA 2 (SITES DEMONSTRATIVOS) -->
       <div id="tab-stage2" class="tab-pane hidden">
         <div class="info-callout">
-          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Etapa 2: Geração Dinâmica de Sites Demonstrativos</h3>
-          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
-            Para o lote agendado, a IA gera o payload JSON estruturado (headline, sobre nós, serviços, FAQ e accent_color), mescla com os ativos visuais e executa o healthcheck dos 20 links. O lote só muda para <strong>pronto_para_disparo</strong> se os 20 links passarem 100% no teste.
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+            <div>
+              <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem; display:flex; align-items:center; gap:0.55rem;">
+                <span>⚡</span> Etapa 2: Geração Dinâmica de Sites Demonstrativos &amp; Healthcheck
+              </h3>
+              <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5; max-width:880px;">
+                Para o lote de 20 leads agendado, a IA via DeepSeek elabora o payload JSON ultra-personalizado (headline de impacto, proposta única, sobre nós, 3 serviços com destaques, FAQ e paleta de cores hexadecimais). A engine Astro SSR renderiza o site na borda (&lt;100ms) e o healthcheck automatizado testa todos os 20 links antes de liberar para disparo.
+              </p>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <span class="kpi-badge-pill" style="font-size:0.75rem; padding:0.35rem 0.75rem;">Trava: 100% dos Links Válidos</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Pipeline Stepper Etapa 2 -->
+        <div class="pipeline-stepper">
+          <div class="stepper-card">
+            <div class="stepper-icon-box">⚡</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 2.1 • JSON IA</span>
+              <div class="stepper-title">Enriquecimento Estruturado</div>
+              <div class="stepper-desc">DeepSeek gera copy de alta conversão: headline magnética, sobre nós, 3 serviços, FAQ e paleta hex.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">🎨</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 2.2 • 5 Arquétipos</span>
+              <div class="stepper-title">Astro SSR Mobile-First</div>
+              <div class="stepper-desc">Templates customizados para Barbearia, Estética, Oficina, Clínica e Restaurante em &lt;100ms.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">🛡️</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 2.3 • Borda</span>
+              <div class="stepper-title">Healthcheck dos 20 Links</div>
+              <div class="stepper-desc">Validação automática HTTP 200, checagem do nome da empresa e link direto wa.me antes do envio.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Galeria dos 5 Arquétipos Demonstrativos -->
+        <div class="crm-card" style="margin-bottom: 1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem; flex-wrap:wrap; gap:0.5rem;">
+            <h2 class="crm-card-title">Galeria de Demonstração dos 5 Arquétipos Industriais</h2>
+            <span style="font-size:0.75rem; color:var(--cyan-accent); font-weight:700; background:rgba(0,229,255,0.1); padding:0.25rem 0.65rem; border-radius:999px;">
+              ⚡ Renderizado em Astro SSR (&lt;100ms)
+            </span>
+          </div>
+          <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+            Cada empresa minerada recebe instantaneamente o arquétipo visual correspondente ao seu segmento de atuação, adaptando títulos, serviços e fotos em alta resolução:
           </p>
+
+          <div class="templates-showcase-grid">
+            <!-- 1. Barbearia -->
+            <div class="template-archetype-card" style="--archetype-accent: #d4a359;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                  <span class="archetype-tag" style="color: #d4a359; border: 1px solid rgba(212,163,89,0.3);">✂️ Barbearia</span>
+                  <span style="font-size:0.72rem; color:var(--text-muted);">Dark Industrial</span>
+                </div>
+                <div class="archetype-title">Barbearia &amp; Estilo Masculino</div>
+                <div class="archetype-desc">Visual escuro premium, navalha clássica, serviços de barba, corte degradê e agendamento sem fila.</div>
+              </div>
+              <a href="http://localhost:4321/demo-barbearia" target="_blank" class="btn-archetype-demo">
+                <span>Visualizar Demonstração</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+
+            <!-- 2. Estética -->
+            <div class="template-archetype-card" style="--archetype-accent: #ec4899;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                  <span class="archetype-tag" style="color: #f472b6; border: 1px solid rgba(236,72,153,0.3);">✨ Estética &amp; Spa</span>
+                  <span style="font-size:0.72rem; color:var(--text-muted);">Clean &amp; Elegance</span>
+                </div>
+                <div class="archetype-title">Clínica de Estética &amp; Beleza</div>
+                <div class="archetype-desc">Design sofisticado em tons rose gold, procedimentos faciais, corporais, harmonização e spa.</div>
+              </div>
+              <a href="http://localhost:4321/demo-estetica" target="_blank" class="btn-archetype-demo">
+                <span>Visualizar Demonstração</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+
+            <!-- 3. Oficina -->
+            <div class="template-archetype-card" style="--archetype-accent: #ef4444;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                  <span class="archetype-tag" style="color: #f87171; border: 1px solid rgba(239,68,68,0.3);">🚗 Auto Detailing</span>
+                  <span style="font-size:0.72rem; color:var(--text-muted);">High Performance</span>
+                </div>
+                <div class="archetype-title">Oficina &amp; Centro Automotivo</div>
+                <div class="archetype-desc">Linhas esportivas de alta precisão, serviços de mecânica, revisão, polimento técnico e vitrificação.</div>
+              </div>
+              <a href="http://localhost:4321/demo-oficina" target="_blank" class="btn-archetype-demo">
+                <span>Visualizar Demonstração</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+
+            <!-- 4. Clínica Médica -->
+            <div class="template-archetype-card" style="--archetype-accent: #06b6d4;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                  <span class="archetype-tag" style="color: #22d3ee; border: 1px solid rgba(6,182,212,0.3);">🩺 Saúde &amp; Dental</span>
+                  <span style="font-size:0.72rem; color:var(--text-muted);">Clinical Authority</span>
+                </div>
+                <div class="archetype-title">Consultório &amp; Clínica Médica</div>
+                <div class="archetype-desc">Autoridade e confiança médica em tons azuis, corpo clínico, especialidades e triagem de consultas.</div>
+              </div>
+              <a href="http://localhost:4321/demo-clinica" target="_blank" class="btn-archetype-demo">
+                <span>Visualizar Demonstração</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+
+            <!-- 5. Restaurante -->
+            <div class="template-archetype-card" style="--archetype-accent: #f97316;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+                  <span class="archetype-tag" style="color: #fb923c; border: 1px solid rgba(249,115,22,0.3);">🍽️ Gastronomia</span>
+                  <span style="font-size:0.72rem; color:var(--text-muted);">Warm &amp; Gourmet</span>
+                </div>
+                <div class="archetype-title">Restaurante, Bistrô &amp; Delivery</div>
+                <div class="archetype-desc">Atmosfera gastronômica acolhedora, cardápio digital visual em alta definição e botão de reserva.</div>
+              </div>
+              <a href="http://localhost:4321/demo-restaurante" target="_blank" class="btn-archetype-demo">
+                <span>Visualizar Demonstração</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+          </div>
         </div>
 
         <div class="crm-card" style="margin-bottom: 1.5rem;">
@@ -1071,15 +1468,18 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
                 </tr>
               </thead>
               <tbody id="stage2-lotes-body">
-                <tr><td colspan="5" style="text-align:center;padding:2rem;">Nenhum lote pendente de processamento.</td></tr>
+                <tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--text-muted);">Nenhum lote pendente de processamento.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
         <div id="healthcheck-results-box" class="crm-card hidden">
-          <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Relatório de Healthcheck dos 20 Links</h2>
-          <div id="healthcheck-summary-text" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 1rem;"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.75rem;">
+            <h2 class="crm-card-title">Relatório de Healthcheck dos 20 Links na Borda</h2>
+            <span style="font-size:0.75rem; color:#10b981; font-weight:700;">Auditoria HTTP 200 &amp; Validação wa.me</span>
+          </div>
+          <div id="healthcheck-summary-text" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 1rem; background:rgba(255,255,255,0.03); padding:0.85rem; border-radius:10px; border:1px solid var(--border-color);"></div>
           <div class="crm-table-wrapper">
             <table class="crm-table">
               <thead>
@@ -1101,41 +1501,117 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       <!-- TAB 4: ETAPA 3 (DISPAROS & VENDAS) -->
       <div id="tab-stage3" class="tab-pane hidden">
         <div class="info-callout">
-          <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">Etapa 3: Abordagem, Negociação e Fechamento</h3>
-          <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5;">
-            Disparos estritamente dentro da janela comercial (09h às 18h) com jitter aleatório entre 12 e 22 minutos por envio e simulação de presença (composing). Respostas com debounce de 7 a 10s, RAG local na matriz de objeções via pgvector, 1 único follow-up leve após 24h e conferência multimodal de comprovante Pix.
-          </p>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+            <div>
+              <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem; display:flex; align-items:center; gap:0.55rem;">
+                <span>📬</span> Etapa 3: Abordagem Consultiva, Negociação RAG &amp; Fechamento Pix
+              </h3>
+              <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5; max-width:880px;">
+                Disparos automatizados estritamente dentro da janela comercial (09h às 18h) com jitter aleatório entre 12 e 22 minutos por envio e simulação de presença humana (composing de 3-5s). Respostas do lead agrupadas com debounce de 7 a 10s, RAG na matriz de objeções via pgvector (Xenova 384d), 1 único follow-up leve após 24h e conferência multimodal de comprovante Pix de R$ 297.
+              </p>
+            </div>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <span class="kpi-badge-pill" style="font-size:0.75rem; padding:0.35rem 0.75rem;">Ticket: R$ 297 à vista</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Pipeline Stepper Etapa 3 -->
+        <div class="pipeline-stepper">
+          <div class="stepper-card">
+            <div class="stepper-icon-box">📬</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 3.1 • Anti-Ban</span>
+              <div class="stepper-title">Disparo 09h às 18h</div>
+              <div class="stepper-desc">Janela comercial com jitter aleatório de 12 a 22 min e cota estrita de 20 disparos diários.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">⏳</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 3.2 • Humanização</span>
+              <div class="stepper-title">Debounce &amp; Composing</div>
+              <div class="stepper-desc">Presença 'digitando...' (3-5s) e agrupador de respostas do lead com debounce de 7 a 10s.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">🎯</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 3.3 • RAG 384d</span>
+              <div class="stepper-title">Negociação Consultiva</div>
+              <div class="stepper-desc">Busca semântica no pgvector. Foco no valor do site demonstrativo sem quebra de preço.</div>
+            </div>
+          </div>
+          <div class="stepper-card">
+            <div class="stepper-icon-box">💰</div>
+            <div class="stepper-info">
+              <span class="stepper-badge">Etapa 3.4 • Fechamento</span>
+              <div class="stepper-title">Pix R$ 297 &amp; Transbordo</div>
+              <div class="stepper-desc">Chave Pix dinâmica, validação multimodal de comprovante e alerta para transbordo humano.</div>
+            </div>
+          </div>
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+          <!-- Lote de Hoje -->
           <div class="crm-card">
-            <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Lote de Hoje (Fila Ativa)</h2>
-            <div id="stage3-lote-info" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.75rem;">
+              <h2 class="crm-card-title">Fila Ativa de Hoje (Lote do Dia)</h2>
+              <span class="kpi-badge-pill">Meta: 20 Envios</span>
+            </div>
+            <div id="stage3-lote-info" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 1.25rem; background:rgba(255,255,255,0.03); padding:0.85rem; border-radius:10px; border:1px solid var(--border-color);">
               Carregando lote do dia...
             </div>
-            <div style="display:flex; gap:0.65rem;">
+            <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
               <button id="btn-disparar-proximo" class="btn-mine-primary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Disparar Próximo Lead Agora
               </button>
               <button id="btn-followup-manual" class="btn-action-ghost">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 Executar Follow-up 24h
               </button>
             </div>
           </div>
 
+          <!-- Blindagem Anti-Ban ao Vivo -->
           <div class="crm-card">
-            <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Janela de Segurança Anti-Ban</h2>
-            <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.5;">
-              - Janela comercial: <strong>09:00 às 18:00</strong> (Horário de Brasília)<br />
-              - Jitter aleatório entre disparos: <strong>12 a 22 minutos</strong><br />
-              - Cota máxima diária: <strong>20 novos envios</strong><br />
-              - Simulação de digitação (composing): <strong>3 a 5 segundos</strong>
-            </p>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.75rem;">
+              <h2 class="crm-card-title">Blindagem &amp; Proteção de Chip WhatsApp</h2>
+              <span style="display:inline-flex; align-items:center; font-size:0.75rem; color:#10b981; font-weight:700;">
+                <span class="pulse-dot"></span> Monitor Ativo
+              </span>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-top:0.5rem;">
+              <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); border-radius:10px; padding:0.7rem 0.85rem;">
+                <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Janela de Horário</div>
+                <div style="font-size:0.88rem; font-weight:700; color:#fff; margin-top:0.2rem;">09:00 às 18:00 (DF)</div>
+                <div style="font-size:0.72rem; color:#10b981; margin-top:0.15rem;">✓ Fora de horário dorme</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); border-radius:10px; padding:0.7rem 0.85rem;">
+                <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Jitter Aleatório</div>
+                <div style="font-size:0.88rem; font-weight:700; color:#fff; margin-top:0.2rem;">12 a 22 minutos</div>
+                <div style="font-size:0.72rem; color:#10b981; margin-top:0.15rem;">✓ Imprevisibilidade total</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); border-radius:10px; padding:0.7rem 0.85rem;">
+                <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Presença Humana</div>
+                <div style="font-size:0.88rem; font-weight:700; color:#fff; margin-top:0.2rem;">Composing 3-5s</div>
+                <div style="font-size:0.72rem; color:#10b981; margin-top:0.15rem;">✓ Simula digitação real</div>
+              </div>
+              <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); border-radius:10px; padding:0.7rem 0.85rem;">
+                <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Cota Diária</div>
+                <div style="font-size:0.88rem; font-weight:700; color:#fff; margin-top:0.2rem;">Máx 20 envios</div>
+                <div style="font-size:0.72rem; color:#10b981; margin-top:0.15rem;">✓ Chip sempre aquecido</div>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="crm-card">
-          <h2 class="crm-card-title" style="margin-bottom: 1rem;">Leads do Lote de Hoje</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+            <h2 class="crm-card-title">Leads do Lote de Hoje</h2>
+            <span style="font-size:0.8rem; color:var(--text-muted);">Acompanhamento da abordagem e conversão</span>
+          </div>
           <div class="crm-table-wrapper">
             <table class="crm-table">
               <thead>
@@ -1148,7 +1624,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
                 </tr>
               </thead>
               <tbody id="stage3-leads-table">
-                <tr><td colspan="5" style="text-align:center;padding:2rem;">Nenhum lead na fila de hoje.</td></tr>
+                <tr><td colspan="5" style="text-align:center;padding:2.5rem;color:var(--text-muted);">Nenhum lead na fila de hoje.</td></tr>
               </tbody>
             </table>
           </div>
@@ -1698,6 +2174,17 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
         btn.disabled = false;
         btn.textContent = 'Iniciar Varredura (start = 0, 20, 40...)';
       }
+    });
+
+    // Preset chips para preenchimento rápido
+    document.querySelectorAll('.btn-preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const nicho = chip.getAttribute('data-nicho');
+        const cidade = chip.getAttribute('data-cidade');
+        if ($('input-varredura-nicho')) $('input-varredura-nicho').value = nicho;
+        if ($('input-varredura-cidade')) $('input-varredura-cidade').value = cidade;
+        showToast('Nicho selecionado: ' + nicho);
+      });
     });
 
     $('btn-filtro-deterministico').addEventListener('click', async () => {

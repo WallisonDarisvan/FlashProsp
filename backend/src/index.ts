@@ -238,6 +238,176 @@ fastify.post('/api/stage2/healthcheck/:loteId', { preHandler: verifyAdminAuth },
 });
 
 // Rota consumida pelo frontend Pages para obter os dados do site por slug
+function getMockDemoLead(slug: string): any {
+  const normalized = slug.toLowerCase().replace(/^(demo|preview)-/, '');
+  if (normalized.includes('barbearia')) {
+    return {
+      id: 9991,
+      slug,
+      nome: 'Barbearia Dom Black & Navalha',
+      nome_limpo: 'Barbearia Dom Black',
+      niche: 'barbearia',
+      sub_nicho: 'Cortes & Barba Clássica',
+      telefone: '43999998888',
+      endereco: 'Rua das Palmeiras, 450 - Centro',
+      cidade: 'Londrina - PR',
+      rating: 4.9,
+      total_avaliacoes: 142,
+      dados_extras: { horarios: ['Seg-Sáb: 09:00 às 20:00'] },
+      status: 'site_gerado',
+      site_payload: {
+        template_id: 'barbearia',
+        accent_color: '#d4a359',
+        headline: 'O Estilo e a Precisão que Você Merece na Navalha',
+        subheadline: 'Barba alinhada, corte visagista e atendimento pontual sem fila de espera no WhatsApp.',
+        sobre_nos: 'A Dom Black é referência em visagismo masculino, unindo a clássica barboterapia a técnicas modernas de acabamento e relaxamento.',
+        servicos: [
+          { title: 'Corte Degradê & Fade', description: 'Acabamento milimétrico na tesoura e máquina com visagismo facial.', highlight: 'Mais Pedido' },
+          { title: 'Barboterapia com Toalha Quente', description: 'Esfoliação, hidratação de barba com ozônio e lâmina descartável.', highlight: 'Relax' },
+          { title: 'Combo Executivo', description: 'Corte completo + Barba alinhada + Sobrancelha com desconto exclusivo.', highlight: 'Melhor Custo' }
+        ],
+        faq: [
+          { pergunta: 'Precisa agendar com antecedência?', resposta: 'Sim, garantimos atendimento pontual sem fila agendando diretamente pelo WhatsApp.' },
+          { pergunta: 'Quais as formas de pagamento aceitas?', resposta: 'Aceitamos Pix, dinheiro, cartões de crédito e débito.' }
+        ]
+      }
+    };
+  }
+  if (normalized.includes('estetica')) {
+    return {
+      id: 9992,
+      slug,
+      nome: 'Clínica Glow & Estética Avançada',
+      nome_limpo: 'Clínica Glow',
+      niche: 'estetica',
+      sub_nicho: 'Estética Facial e Corporal',
+      telefone: '43999997777',
+      endereco: 'Av. Higienópolis, 1200 - Bela Vista',
+      cidade: 'Londrina - PR',
+      rating: 5.0,
+      total_avaliacoes: 189,
+      dados_extras: { horarios: ['Seg-Sex: 08:30 às 19:30'] },
+      status: 'site_gerado',
+      site_payload: {
+        template_id: 'estetica',
+        accent_color: '#ec4899',
+        headline: 'Realce sua Beleza Natural com Protocolos Exclusivos',
+        subheadline: 'Tratamentos estéticos avançados, ambiente acolhedor e tecnologia de ponta para sua autoestima.',
+        sobre_nos: 'Nossa clínica oferece os mais modernos procedimentos de rejuvenescimento facial, harmonização, cuidados corporais e drenagem.',
+        servicos: [
+          { title: 'Limpeza de Pele Profunda', description: 'Extração indolor, hidratação profunda e fototerapia com LED.', highlight: 'Essencial' },
+          { title: 'Harmonização & Skinbooster', description: 'Preenchimento e hidratação profunda das camadas da pele para viço imediato.', highlight: 'Exclusivo' },
+          { title: 'Drenagem Linfática & Modeladora', description: 'Redução de retenção de líquidos e alívio do inchaço corporal.', highlight: 'Bem-estar' }
+        ],
+        faq: [
+          { pergunta: 'Como é feita a primeira avaliação?', resposta: 'A avaliação inicial é personalizada e você pode tirar todas as dúvidas diretamente no WhatsApp.' },
+          { pergunta: 'Os procedimentos têm tempo de recuperação?', resposta: 'A maioria dos nossos protocolos permite retorno imediato às atividades cotidianas.' }
+        ]
+      }
+    };
+  }
+  if (normalized.includes('oficina') || normalized.includes('auto')) {
+    return {
+      id: 9993,
+      slug,
+      nome: 'Auto Prime Centro Automotivo & Detailing',
+      nome_limpo: 'Auto Prime',
+      niche: 'oficina',
+      sub_nicho: 'Mecânica e Estética Automotiva',
+      telefone: '43999996666',
+      endereco: 'Av. Tiradentes, 850 - Shangri-lá',
+      cidade: 'Londrina - PR',
+      rating: 4.8,
+      total_avaliacoes: 215,
+      dados_extras: { horarios: ['Seg-Sex: 08:00 às 18:00', 'Sáb: 08:00 às 12:00'] },
+      status: 'site_gerado',
+      site_payload: {
+        template_id: 'oficina',
+        accent_color: '#ef4444',
+        headline: 'Cuidado Mecânico e Detailing de Alta Performance',
+        subheadline: 'Revisão preventiva, diagnóstico computadorizado e estética veicular com garantia comprovada.',
+        sobre_nos: 'A Auto Prime conta com equipamentos de última geração e equipe técnica qualificada para cuidar da segurança e do brilho do seu veículo.',
+        servicos: [
+          { title: 'Revisão Preventiva Completa', description: 'Troca de óleo, pastilhas de freio, filtros e suspensão com checklist de 40 itens.', highlight: 'Segurança' },
+          { title: 'Polimento Técnico & Vitrificação', description: 'Proteção cerâmica para a pintura contra micro-riscos, raios UV e maresia.', highlight: 'Brilho Espelhado' },
+          { title: 'Diagnóstico por Scanner', description: 'Identificação rápida e precisa de falhas eletrônicas no motor e injeção.', highlight: 'Precisão' }
+        ],
+        faq: [
+          { pergunta: 'Vocês realizam orçamento sem compromisso?', resposta: 'Sim! Envie foto ou descrição do problema no WhatsApp e retornamos rapidamente.' },
+          { pergunta: 'Os serviços têm garantia?', resposta: 'Sim, todas as peças e serviços contam com garantia de 3 a 12 meses.' }
+        ]
+      }
+    };
+  }
+  if (normalized.includes('clinica') || normalized.includes('medica') || normalized.includes('odonto')) {
+    return {
+      id: 9994,
+      slug,
+      nome: 'Clínica Vida & Especialidades Médicas',
+      nome_limpo: 'Clínica Vida',
+      niche: 'clinica',
+      sub_nicho: 'Consultório e Diagnóstico',
+      telefone: '43999995555',
+      endereco: 'Rua Senador Souza Naves, 600 - Centro',
+      cidade: 'Londrina - PR',
+      rating: 4.9,
+      total_avaliacoes: 310,
+      dados_extras: { horarios: ['Seg-Sex: 07:30 às 19:00'] },
+      status: 'site_gerado',
+      site_payload: {
+        template_id: 'clinica',
+        accent_color: '#06b6d4',
+        headline: 'Sua Saúde em Boas Mãos com Atendimento Humanizado',
+        subheadline: 'Corpo clínico multidisciplinar, exames rápidos e agendamento ágil de consultas pelo WhatsApp.',
+        sobre_nos: 'Fundada para oferecer medicina de excelência, a Clínica Vida combina conforto, precisão diagnóstica e atenção integral à saúde da sua família.',
+        servicos: [
+          { title: 'Consultas Médicas Especializadas', description: 'Cardiologia, clínica geral, ortopedia, ginecologia e dermatologia.', highlight: 'Corpo Clínico' },
+          { title: 'Exames Preventivos & Check-up', description: 'Bateria de exames laboratoriais e complementares com laudo rápido.', highlight: 'Prevenção' },
+          { title: 'Atendimento e Triagem Ágil', description: 'Agende seu horário direto pelo WhatsApp sem espera telefônica.', highlight: 'Facilidade' }
+        ],
+        faq: [
+          { pergunta: 'Atendem convênios ou somente particular?', resposta: 'Atendemos tanto planos de saúde conveniados quanto consultas particulares com condições especiais.' },
+          { pergunta: 'Como solicitar o agendamento de consulta?', resposta: 'Basta clicar no botão do WhatsApp e nossa equipe responderá em poucos minutos.' }
+        ]
+      }
+    };
+  }
+  if (normalized.includes('restaurante') || normalized.includes('bistro') || normalized.includes('gastronomia')) {
+    return {
+      id: 9995,
+      slug,
+      nome: 'Bistrô Donna Bella Gastronomia',
+      nome_limpo: 'Bistrô Donna Bella',
+      niche: 'restaurante',
+      sub_nicho: 'Culinária Contemporânea & Delivery',
+      telefone: '43999994444',
+      endereco: 'Rua Santos, 320 - Jardim Londrinas',
+      cidade: 'Londrina - PR',
+      rating: 4.9,
+      total_avaliacoes: 278,
+      dados_extras: { horarios: ['Ter-Dom: 11:30 às 15:00 e 19:00 às 23:30'] },
+      status: 'site_gerado',
+      site_payload: {
+        template_id: 'restaurante',
+        accent_color: '#f97316',
+        headline: 'Experiência Gastronômica Única com Sabores Marcantes',
+        subheadline: 'Pratos artesanais, ingredientes frescos e cardápio digital completo para sua reserva ou pedido.',
+        sobre_nos: 'O Bistrô Donna Bella une tradição e toques contemporâneos em receitas autorais preparadas com dedicação por chefs apaixonados pela alta gastronomia.',
+        servicos: [
+          { title: 'Almoço & Jantar Executivo', description: 'Menu completo com entrada, prato principal e sobremesa da casa.', highlight: 'Mais Pedido' },
+          { title: 'Reserva de Mesas para Eventos', description: 'Ambiente aconchegante para comemorações, aniversários e encontros executivos.', highlight: 'Ambiente' },
+          { title: 'Cardápio Digital & Delivery', description: 'Faça seu pedido diretamente pelo WhatsApp com entrega segura e pontual.', highlight: 'Praticidade' }
+        ],
+        faq: [
+          { pergunta: 'É necessário fazer reserva com antecedência?', resposta: 'Recomendamos reserva para sextas, sábados e datas comemorativas.' },
+          { pergunta: 'Possuem opções vegetarianas no menu?', resposta: 'Sim, temos deliciosos pratos vegetarianos e adaptações para intolerâncias.' }
+        ]
+      }
+    };
+  }
+  return null;
+}
+
 const getSiteBySlugHandler = async (req: any, reply: any) => {
   const slug = String(req.params.slug).trim();
   const [lead] = await sql<LeadRecord[]>`
@@ -248,6 +418,10 @@ const getSiteBySlugHandler = async (req: any, reply: any) => {
   `;
 
   if (!lead) {
+    if (slug.startsWith('demo-') || slug.startsWith('preview-')) {
+      const demoLead = getMockDemoLead(slug);
+      if (demoLead) return demoLead;
+    }
     reply.status(404).send({ error: 'Lead não encontrado.' });
     return;
   }
