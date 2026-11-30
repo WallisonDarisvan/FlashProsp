@@ -389,6 +389,12 @@ async function bootstrap() {
         AND ultimo_contato >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo';
     `;
 
+    const [{ leads_hoje }] = await sql<{ leads_hoje: number }[]>`
+      SELECT COUNT(*)::int AS leads_hoje
+      FROM leads
+      WHERE created_at >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo';
+    `;
+
     const funil: Record<string, number> = {
       novo: 0,
       enviado: 0,
@@ -404,11 +410,44 @@ async function bootstrap() {
     return reply.send({
       funil,
       total_leads: Object.values(funil).reduce((acc, n) => acc + n, 0),
+      leads_hoje,
       total_mensagens,
       disparos_hoje,
       limite_diario: MAX_DAILY_OUTREACH,
       preview_domain: PREVIEW_DOMAIN,
+      pix_key: process.env.PIX_KEY || '',
+      pix_owner: process.env.PIX_OWNER || '',
     });
+  });
+
+  // Eventos e histórico de logs em tempo real
+  app.get('/api/admin/logs', async (request, reply) => {
+    if (!isAuthorizedAdmin(request.headers['x-admin-key'])) {
+      return reply.status(401).send({ error: 'Não autorizado.' });
+    }
+
+    const messages = await sql`
+      SELECT
+        m.id,
+        m.direcao,
+        m.conteudo,
+        m.created_at,
+        l.nome AS lead_nome,
+        l.status AS lead_status
+      FROM mensagens m
+      JOIN leads l ON l.id = m.lead_id
+      ORDER BY m.created_at DESC
+      LIMIT 20;
+    `;
+
+    const recentLeads = await sql`
+      SELECT id, nome, status, created_at, ultimo_contato, niche, cidade
+      FROM leads
+      ORDER BY created_at DESC
+      LIMIT 10;
+    `;
+
+    return reply.send({ messages, recentLeads });
   });
 
   // Lista leads com busca, filtro por status e contagem de mensagens

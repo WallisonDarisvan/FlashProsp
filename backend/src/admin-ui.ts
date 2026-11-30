@@ -945,9 +945,9 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
           <div class="kpi-card">
             <div class="kpi-card-head">
               <span class="kpi-card-title">Total de Leads</span>
-              <span id="kpi-leads-today" class="kpi-badge-pill">+42 hoje</span>
+              <span id="kpi-leads-today" class="kpi-badge-pill">0 hoje</span>
             </div>
-            <div class="kpi-main-number" id="kpi-total-leads">1.248</div>
+            <div class="kpi-main-number" id="kpi-total-leads">0</div>
             <svg class="sparkline-svg" viewBox="0 0 120 28" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="cyanLineGrad" x1="0" y1="0" x2="1" y2="0">
@@ -964,11 +964,11 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
             <div class="kpi-card-head">
               <span class="kpi-card-title">Fila de Disparos</span>
             </div>
-            <div class="kpi-main-number" id="kpi-disparos-ratio">18 / 28</div>
+            <div class="kpi-main-number" id="kpi-disparos-ratio">0 / 28</div>
             <div>
               <div class="kpi-subtext-muted" id="kpi-disparos-sub">Limite de segurança diário anti-ban</div>
               <div class="progress-bar-wrap">
-                <div id="kpi-disparos-bar" class="progress-bar-fill" style="width: 64%;"></div>
+                <div id="kpi-disparos-bar" class="progress-bar-fill" style="width: 0%;"></div>
               </div>
             </div>
           </div>
@@ -978,9 +978,9 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
             <div class="kpi-card-head">
               <span class="kpi-card-title">Negociações Ativas</span>
             </div>
-            <div class="kpi-main-number" id="kpi-negociacoes">24</div>
+            <div class="kpi-main-number" id="kpi-negociacoes">0</div>
             <div style="display:flex;">
-              <span class="kpi-badge-pill" id="kpi-negociacoes-sub">+3 novas na última hora</span>
+              <span class="kpi-badge-pill" id="kpi-negociacoes-sub">0 ativas</span>
             </div>
           </div>
 
@@ -989,8 +989,8 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
             <div class="kpi-card-head">
               <span class="kpi-card-title">Vendas Fechadas</span>
             </div>
-            <div class="kpi-main-number" id="kpi-vendas-valor" style="color:#ffffff;">R$ 4.455,00</div>
-            <div class="kpi-subtext-muted" id="kpi-vendas-sub">15 conversões de R$ 297</div>
+            <div class="kpi-main-number" id="kpi-vendas-valor" style="color:#ffffff;">R$ 0,00</div>
+            <div class="kpi-subtext-muted" id="kpi-vendas-sub">0 conversões de R$ 297</div>
           </div>
         </section>
 
@@ -1018,7 +1018,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
                   </tr>
                 </thead>
                 <tbody id="crm-table-body">
-                  <!-- Injetado dinamicamente -->
+                  <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2.5rem 1rem;">Nenhum lead encontrado no banco de dados.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1028,6 +1028,9 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
           <div class="live-feed-card">
             <h2 class="live-feed-title">Atividade ao Vivo &amp; Chat Logs</h2>
             <ul class="live-feed-list" id="live-feed-container">
+              <li style="text-align:center;color:var(--text-muted);padding:2rem 1rem;font-size:0.84rem;">Nenhuma atividade recente registrada.</li>
+            </ul>
+          </div>
               <!-- Logs dinâmicos -->
             </ul>
           </div>
@@ -1252,16 +1255,22 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
         const negociacao = stats.funil.em_negociacao || 0;
         const disparosHoje = stats.disparos_hoje || 0;
         const limiteDiario = stats.limite_diario || 28;
+        const leadsHoje = stats.leads_hoje || 0;
 
         $('kpi-total-leads').textContent = totalLeads.toLocaleString('pt-BR');
+        $('kpi-leads-today').textContent = '+' + leadsHoje + ' hoje';
         $('kpi-disparos-ratio').textContent = disparosHoje + ' / ' + limiteDiario;
         const pct = Math.min(Math.round((disparosHoje / limiteDiario) * 100), 100);
         $('kpi-disparos-bar').style.width = pct + '%';
         $('kpi-negociacoes').textContent = negociacao;
+        $('kpi-negociacoes-sub').textContent = negociacao + ' ativas';
 
         const faturamento = fechados * 297;
         $('kpi-vendas-valor').textContent = formatCurrency(faturamento);
         $('kpi-vendas-sub').textContent = fechados + ' conversões de R$ 297';
+
+        if (stats.pix_key) $('pix-key-val').value = stats.pix_key;
+        if (stats.pix_owner) $('pix-owner-val').value = stats.pix_owner;
 
         await Promise.all([loadCrmLeads(), loadLiveFeed(), checkEvolutionState()]);
       } catch (err) {
@@ -1275,7 +1284,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       const leads = data.leads || [];
 
       if (leads.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem;">Nenhum lead encontrado. Use "Forçar Mineração" para buscar novos negócios.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:3rem 1rem;">Nenhum lead cadastrado ainda. Clique em <strong>"Forçar Mineração"</strong> acima para buscar seus primeiros leads reais.</td></tr>';
         return;
       }
 
@@ -1305,31 +1314,35 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 
     async function loadLiveFeed() {
       const container = $('live-feed-container');
-      const defaultLogs = [
-        { time: '15:32:04', icon: '🟢', text: "Lead <strong>'Barbearia do Zé'</strong> respondeu no WhatsApp." },
-        { time: '15:32:05', icon: '🤖', text: "DeepSeek gerou resposta consultiva e enviou via Evolution API." },
-        { time: '15:20:11', icon: '📬', text: "Disparo automático enviado para <strong>'Estética Bella'</strong>." },
-        { time: '14:55:40', icon: '💰', text: "Venda confirmada! <strong>'Oficina Central'</strong> (R$ 297,00 via Pix)." },
-        { time: '14:12:00', icon: '🔍', text: "18 novos leads sem site minerados via SerpAPI." }
-      ];
 
       try {
-        const data = await apiRequest('/api/admin/leads?limit=6');
-        const recentLeads = data.leads || [];
-        const dynamicLogs = [];
+        const data = await apiRequest('/api/admin/logs');
+        const logs = [];
 
-        for (const l of recentLeads) {
-          if (l.status === 'fechado') {
-            dynamicLogs.push({ time: formatTime(l.ultimo_contato), icon: '💰', text: 'Venda confirmada! <strong>' + escapeHtml(l.nome) + '</strong> (R$ 297,00 via Pix).' });
-          } else if (l.status === 'em_negociacao') {
-            dynamicLogs.push({ time: formatTime(l.ultimo_contato), icon: '🟢', text: 'Lead <strong>' + escapeHtml(l.nome) + '</strong> em negociação ativa com o agente.' });
-          } else if (l.status === 'enviado') {
-            dynamicLogs.push({ time: formatTime(l.ultimo_contato), icon: '📬', text: 'Disparo inicial enviado para <strong>' + escapeHtml(l.nome) + '</strong>.' });
+        for (const m of (data.messages || [])) {
+          const time = formatTime(m.created_at);
+          if (m.direcao === 'inbound') {
+            logs.push({ time, icon: '🟢', text: 'Lead <strong>' + escapeHtml(m.lead_nome) + '</strong> respondeu no WhatsApp.' });
+          } else {
+            logs.push({ time, icon: '📬', text: 'Disparo enviado para <strong>' + escapeHtml(m.lead_nome) + '</strong>.' });
           }
         }
 
-        const feed = dynamicLogs.length > 0 ? dynamicLogs : defaultLogs;
-        container.innerHTML = feed.map(item => \`
+        for (const l of (data.recentLeads || [])) {
+          const time = formatTime(l.created_at);
+          if (l.status === 'fechado') {
+            logs.push({ time, icon: '💰', text: 'Venda confirmada! <strong>' + escapeHtml(l.nome) + '</strong> (R$ 297,00 via Pix).' });
+          } else if (l.status === 'novo') {
+            logs.push({ time, icon: '🔍', text: 'Novo lead minerado: <strong>' + escapeHtml(l.nome) + '</strong> (' + escapeHtml(l.cidade || l.niche) + ').' });
+          }
+        }
+
+        if (logs.length === 0) {
+          container.innerHTML = '<li style="text-align:center;color:var(--text-muted);padding:2rem 1rem;font-size:0.84rem;">Nenhuma atividade recente registrada no sistema.</li>';
+          return;
+        }
+
+        container.innerHTML = logs.slice(0, 10).map(item => \`
           <li class="feed-item">
             <span class="feed-time">\${item.time}</span>
             <span class="feed-icon">\${item.icon}</span>
@@ -1337,13 +1350,7 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
           </li>
         \`).join('');
       } catch {
-        container.innerHTML = defaultLogs.map(item => \`
-          <li class="feed-item">
-            <span class="feed-time">\${item.time}</span>
-            <span class="feed-icon">\${item.icon}</span>
-            <span class="feed-text">\${item.text}</span>
-          </li>
-        \`).join('');
+        container.innerHTML = '<li style="text-align:center;color:var(--text-muted);padding:2rem 1rem;font-size:0.84rem;">Aguardando eventos do sistema...</li>';
       }
     }
 

@@ -1,4 +1,6 @@
 ---
+import { renderAdminDashboardHtml } from '../../../backend/src/admin-ui';
+
 const runtimeEnv = Astro.locals.runtime?.env;
 const backendUrl = (
   runtimeEnv?.BACKEND_API_URL ||
@@ -7,19 +9,7 @@ const backendUrl = (
   ''
 ).replace(/\/+$/, '');
 
-if (!backendUrl) {
-  Astro.response.status = 500;
-} else {
-  return Astro.redirect(`${backendUrl}/admin`, 302);
-}
+const html = renderAdminDashboardHtml(backendUrl);
 ---
 
-<html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Flash Prospector — Admin</title>
-  </head>
-  <body style="font-family: sans-serif; background: #090b10; color: #fff; display: grid; place-items: center; min-height: 100vh;">
-    <p>BACKEND_API_URL não configurada no Cloudflare Pages.</p>
-  </body>
-</html>
+<Fragment set:html={html} />
