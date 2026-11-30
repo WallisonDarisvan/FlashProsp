@@ -111,7 +111,7 @@ fastify.get('/api/system/health', async () => {
   return {
     postgres: pgOk ? 'online' : 'offline',
     evolution: evolutionState,
-    deepseek: 'operacional',
+    deepseek: process.env.DEEPSEEK_API_KEY ? 'operacional' : 'sem_chave',
     automacao_ativa: isAutomationActive,
     horario_comercial: isWithinBusinessHours(),
   };
@@ -225,7 +225,7 @@ fastify.post('/api/stage2/healthcheck/:loteId', { preHandler: verifyAdminAuth },
 });
 
 // Rota consumida pelo frontend Pages para obter os dados do site por slug
-fastify.get('/api/preview/:slug', async (req: any, reply) => {
+const getSiteBySlugHandler = async (req: any, reply: any) => {
   const slug = String(req.params.slug).trim();
   const [lead] = await sql<LeadRecord[]>`
     SELECT id, slug, nome, nome_limpo, niche, sub_nicho, telefone, endereco, cidade, rating, total_avaliacoes, dados_extras, status, site_payload
@@ -240,7 +240,10 @@ fastify.get('/api/preview/:slug', async (req: any, reply) => {
   }
 
   return lead;
-});
+};
+
+fastify.get('/api/preview/:slug', getSiteBySlugHandler);
+fastify.get('/api/site/:slug', getSiteBySlugHandler);
 
 // =========================================================================
 // ROTAS ETAPA 3: DISPAROS, VENDAS & WEBHOOK EVOLUTION
@@ -291,20 +294,36 @@ fastify.get('/api/leads', async (req: any) => {
   const status = req.query?.status as string | undefined;
   const search = req.query?.search as string | undefined;
 
-  let query = sql`SELECT * FROM leads`;
-
-  if (status && status !== 'todos') {
-    query = sql`${query} WHERE status = ${status}`;
-  }
-
-  if (search && search.trim()) {
+  if (status && status !== 'todos' && search && search.trim()) {
     const term = `%${search.trim()}%`;
-    const clause = status && status !== 'todos' ? sql`AND` : sql`WHERE`;
-    query = sql`${query} ${clause} (nome ILIKE ${term} OR cidade ILIKE ${term} OR telefone ILIKE ${term})`;
+    return sql`
+      SELECT * FROM leads
+      WHERE status = ${status} AND (nome ILIKE ${term} OR cidade ILIKE ${term} OR telefone ILIKE ${term})
+      ORDER BY rating DESC NULLS LAST, total_avaliacoes DESC NULLS LAST, id DESC
+      LIMIT 100;
+    `;
+  } else if (status && status !== 'todos') {
+    return sql`
+      SELECT * FROM leads
+      WHERE status = ${status}
+      ORDER BY rating DESC NULLS LAST, total_avaliacoes DESC NULLS LAST, id DESC
+      LIMIT 100;
+    `;
+  } else if (search && search.trim()) {
+    const term = `%${search.trim()}%`;
+    return sql`
+      SELECT * FROM leads
+      WHERE (nome ILIKE ${term} OR cidade ILIKE ${term} OR telefone ILIKE ${term})
+      ORDER BY rating DESC NULLS LAST, total_avaliacoes DESC NULLS LAST, id DESC
+      LIMIT 100;
+    `;
   }
 
-  query = sql`${query} ORDER BY rating DESC NULLS LAST, total_avaliacoes DESC NULLS LAST, id DESC LIMIT 100;`;
-  return query;
+  return sql`
+    SELECT * FROM leads
+    ORDER BY rating DESC NULLS LAST, total_avaliacoes DESC NULLS LAST, id DESC
+    LIMIT 100;
+  `;
 });
 
 fastify.get('/api/leads/:id', async (req: any, reply) => {
@@ -404,11 +423,12 @@ fastify.get('/api/kpis', async () => {
     total_leads,
     leads_hoje,
     disparos_hoje,
-    limite_diario: 20, // 20 leads do lote do dia
+    limite_diario: Number(process.env.MAX_DAILY_OUTREACH || 20),
     negociacoes_ativas,
     total_fechados,
     faturamento_total: faturamentoTotal,
     preco_unitario: precoCheio,
+    preview_domain: process.env.PREVIEW_DOMAIN || 'preview.siteflash.pro',
   };
 });
 
@@ -462,9 +482,18 @@ async function startServer() {
     await initDatabase();
     console.log('✓ Banco de dados PostgreSQL 16 + pgvector inicializado com sucesso.');
 
-    void warmupEmbeddings().catch((err) => {
-      console.warn('[Embeddings] Aviso durante warmup de embeddings:', err.message);
-    });
+    void warmupEmbeddings()
+      .then(async () => {
+        const [{ pendentes }] = await sql<{ pendentes: number }[]>`
+          SELECT COUNT(*)::int AS pendentes FROM matriz_objecoes WHERE embedding IS NULL;
+        `;
+        if (pendentes > 0) {
+          await revectorizeAllObjections();
+        }
+      })
+      .catch((err) => {
+        console.warn('[Embeddings] Aviso durante warmup de embeddings:', err.message);
+      });
 
     await fastify.listen({ port: PORT, host: HOST });
     console.log(`✓ Servidor HTTP ouvindo em http://${HOST}:${PORT}`);

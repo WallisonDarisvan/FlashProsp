@@ -46,7 +46,7 @@ export async function runMarketStrategist(): Promise<MarketPairRecommendation> {
     LIMIT 30;
   `;
 
-  const historicoResumo = historico.map((h) => ({
+  const historicoResumo = (historico as PesquisaHistoricoRecord[]).map((h: PesquisaHistoricoRecord) => ({
     nicho: h.nicho,
     local: h.cidade_regiao,
     status: h.status,
@@ -406,7 +406,7 @@ export async function runBatchAiCleaning(batchSize = 20): Promise<{
   const client = getDeepSeekClient();
   const config = await getGovernanceConfig();
 
-  const payloadCandidates = leads.map((l) => ({
+  const payloadCandidates = (leads as LeadRecord[]).map((l: LeadRecord) => ({
     id: l.id,
     nome_bruto: l.nome,
     nicho_informado: l.niche,
@@ -578,7 +578,7 @@ export async function scheduleDailyBatches(): Promise<{
       RETURNING *;
     `;
 
-    const leadIds = chunk.map((l) => l.id);
+    const leadIds = (chunk as LeadRecord[]).map((l: LeadRecord) => l.id);
     await sql`
       UPDATE leads
       SET

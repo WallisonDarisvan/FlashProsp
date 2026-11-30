@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { sql, toPgVector, type ConfigIARecord, type MatrizObjecaoRecord, logActivity } from './db.js';
+import { sql, toPgVector, isLocalDatabaseMode, type ConfigIARecord, type MatrizObjecaoRecord, logActivity } from './db.js';
 import { generateEmbedding } from './embeddings.js';
 
 export type ConfigIaRecord = ConfigIARecord;
@@ -57,15 +57,15 @@ export async function getGovernanceConfig(): Promise<ConfigIARecord> {
       147.00,
       'até 24 horas',
       'Nunca baixar o valor total de R$ 297. Liberar no máximo 50% de entrada (R$ 148,50) + 50% na entrega final se insistir.',
-      'contato@siteflash.pro',
-      'Wallison - SiteFlash',
-      'Nubank',
-      ARRAY[
+      ${process.env.PIX_KEY || ''},
+      ${process.env.PIX_OWNER || ''},
+      '',
+      ${sql.json([
         'Não prometer funcionalidades fora dos 5 templates base (como e-commerce com carrinho, área de membros ou sistemas sob medida)',
         'Limitar respostas no WhatsApp a no máximo 2 a 4 linhas objetivas',
-        'Nunca enviar áudio ou ligar para o cliente'
-      ],
-      ARRAY['procon', 'advogado', 'processo', 'golpe', 'fraude', 'falar com atendente', 'humano', 'gerente'],
+        'Nunca enviar áudio ou ligar para o cliente',
+      ])},
+      ${sql.json(['procon', 'advogado', 'processo', 'golpe', 'fraude', 'falar com atendente', 'humano', 'gerente'])},
       'Analise o histórico e escolha o par Nicho + Cidade no Brasil com maior propensão de fechamento rápido.',
       'Filtre ruído, aprove quem não tem site ou usa redes sociais/linktree, remova SEO do nome comercial.',
       'Crie copy persuasiva e autêntica destacando a nota real no Google e serviços do ramo.',
@@ -97,8 +97,8 @@ export async function updateGovernanceConfig(
       pix_chave = ${updates.pix_chave ?? current.pix_chave},
       pix_titular = ${updates.pix_titular ?? current.pix_titular},
       pix_instituicao = ${updates.pix_instituicao ?? current.pix_instituicao},
-      travas_negativas = ${updates.travas_negativas ?? current.travas_negativas},
-      gatilhos_transbordo = ${updates.gatilhos_transbordo ?? current.gatilhos_transbordo},
+      travas_negativas = ${sql.json((updates.travas_negativas ?? current.travas_negativas) as any)},
+      gatilhos_transbordo = ${sql.json((updates.gatilhos_transbordo ?? current.gatilhos_transbordo) as any)},
       prompt_estrategista = ${updates.prompt_estrategista ?? current.prompt_estrategista},
       prompt_limpeza = ${updates.prompt_limpeza ?? current.prompt_limpeza},
       prompt_copy_site = ${updates.prompt_copy_site ?? current.prompt_copy_site},
@@ -148,8 +148,13 @@ export async function upsertObjection(data: {
   diretriz_resposta: string;
 }): Promise<MatrizObjecaoRecord> {
   const textToEmbed = `${data.categoria}: ${data.objecao_gatilho} -> ${data.diretriz_resposta}`;
-  const embedding = await generateEmbedding(textToEmbed);
-  const vectorStr = toPgVector(embedding);
+  let embeddingVal: any = null;
+  try {
+    const rawEmb = await generateEmbedding(textToEmbed);
+    embeddingVal = isLocalDatabaseMode ? JSON.stringify(rawEmb) : toPgVector(rawEmb);
+  } catch (err: any) {
+    console.warn('[Governance] Não foi possível gerar embedding:', err.message);
+  }
 
   if (data.id) {
     const [updated] = await sql<MatrizObjecaoRecord[]>`
@@ -158,11 +163,11 @@ export async function upsertObjection(data: {
         categoria = ${data.categoria},
         objecao_gatilho = ${data.objecao_gatilho},
         diretriz_resposta = ${data.diretriz_resposta},
-        embedding = ${vectorStr}::vector
+        embedding = ${embeddingVal}
       WHERE id = ${data.id}
       RETURNING id, categoria, objecao_gatilho, diretriz_resposta, created_at;
     `;
-    await logActivity('governanca', 'atualizacao_objecao', `Objeção #${data.id} atualizada e re-vetorizada no pgvector.`);
+    await logActivity('governanca', 'atualizacao_objecao', `Objeção #${data.id} atualizada.`);
     return updated;
   }
 
@@ -176,12 +181,12 @@ export async function upsertObjection(data: {
       ${data.categoria},
       ${data.objecao_gatilho},
       ${data.diretriz_resposta},
-      ${vectorStr}::vector
+      ${embeddingVal}
     )
     RETURNING id, categoria, objecao_gatilho, diretriz_resposta, created_at;
   `;
 
-  await logActivity('governanca', 'criacao_objecao', `Nova objeção #${inserted.id} cadastrada e vetorizada.`);
+  await logActivity('governanca', 'criacao_objecao', `Nova objeção #${inserted.id} cadastrada.`);
   return inserted;
 }
 
@@ -212,10 +217,10 @@ export async function revectorizeAllObjections(): Promise<{ total: number; atual
   for (const row of rows) {
     const textToEmbed = `${row.categoria}: ${row.objecao_gatilho} -> ${row.diretriz_resposta}`;
     const embedding = await generateEmbedding(textToEmbed);
-    const vectorStr = toPgVector(embedding);
+    const embVal = isLocalDatabaseMode ? JSON.stringify(embedding) : toPgVector(embedding);
     await sql`
       UPDATE matriz_objecoes
-      SET embedding = ${vectorStr}::vector
+      SET embedding = ${embVal}
       WHERE id = ${row.id};
     `;
     count++;
@@ -226,7 +231,7 @@ export async function revectorizeAllObjections(): Promise<{ total: number; atual
 }
 
 /**
- * Busca por similaridade de cosseno na Matriz de Objeções via pgvector.
+ * Busca por similaridade de cosseno na Matriz de Objeções (pgvector ou fallback local em memória).
  */
 export async function findRelevantObjections(
   query: string,
@@ -236,21 +241,65 @@ export async function findRelevantObjections(
     const embedding = await generateEmbedding(query);
     const vectorStr = toPgVector(embedding);
 
-    const matches = await sql<Array<{ id: number; categoria: string; objecao_gatilho: string; diretriz_resposta: string; similarity: number }>>`
-      SELECT
-        id,
-        categoria,
-        objecao_gatilho,
-        diretriz_resposta,
-        1 - (embedding <=> ${vectorStr}::vector) AS similarity
-      FROM matriz_objecoes
-      WHERE embedding IS NOT NULL
-      ORDER BY embedding <=> ${vectorStr}::vector
-      LIMIT ${limit};
+    if (!isLocalDatabaseMode) {
+      const matches = await sql<Array<{ id: number; categoria: string; objecao_gatilho: string; diretriz_resposta: string; similarity: number }>>`
+        SELECT
+          id,
+          categoria,
+          objecao_gatilho,
+          diretriz_resposta,
+          1 - (embedding <=> ${vectorStr}::vector) AS similarity
+        FROM matriz_objecoes
+        WHERE embedding IS NOT NULL
+        ORDER BY embedding <=> ${vectorStr}::vector
+        LIMIT ${limit};
+      `;
+      return matches;
+    }
+  } catch (err: any) {
+    console.warn('[Governance] pgvector indisponível, usando similaridade de cosseno em memória:', err.message);
+  }
+
+  // Fallback: cálculo de similaridade de cosseno em memória (100% autônomo e preciso)
+  try {
+    const rows = await sql<{ id: number; categoria: string; objecao_gatilho: string; diretriz_resposta: string; embedding: any }[]>`
+      SELECT id, categoria, objecao_gatilho, diretriz_resposta, embedding
+      FROM matriz_objecoes;
     `;
-    return matches;
+    const queryEmb = await generateEmbedding(query);
+    const scored = (rows as Array<{ id: number; categoria: string; objecao_gatilho: string; diretriz_resposta: string; embedding: any }>)
+      .map((r: { id: number; categoria: string; objecao_gatilho: string; diretriz_resposta: string; embedding: any }) => {
+        let emb: number[] | null = null;
+        if (Array.isArray(r.embedding)) {
+          emb = r.embedding;
+        } else if (typeof r.embedding === 'string') {
+          try {
+            emb = JSON.parse(r.embedding.replace(/^\[/, '[').replace(/\]$/, ']'));
+          } catch {}
+        }
+        if (!emb || emb.length === 0) return { ...r, similarity: 0 };
+        let dot = 0, normA = 0, normB = 0;
+        for (let i = 0; i < emb.length; i++) {
+          dot += emb[i] * queryEmb[i];
+          normA += emb[i] * emb[i];
+          normB += queryEmb[i] * queryEmb[i];
+        }
+        const sim = normA && normB ? dot / (Math.sqrt(normA) * Math.sqrt(normB)) : 0;
+        return {
+          id: r.id,
+          categoria: r.categoria,
+          objecao_gatilho: r.objecao_gatilho,
+          diretriz_resposta: r.diretriz_resposta,
+          similarity: sim,
+        };
+      })
+      .filter((r: { similarity: number }) => r.similarity > 0.1)
+      .sort((a: { similarity: number }, b: { similarity: number }) => b.similarity - a.similarity)
+      .slice(0, limit);
+
+    return scored;
   } catch (err) {
-    console.warn('[Governance] Erro na busca de objeções no pgvector:', err);
+    console.warn('[Governance] Erro no fallback de similaridade:', err);
     return [];
   }
 }
@@ -297,11 +346,11 @@ export async function runSandboxSimulation(params: {
 
   // 3. Monta o Prompt Governança
   const lead = params.leadSimulado ?? {
-    nome: 'Empresa Teste',
-    niche: 'barbearia',
-    cidade: 'Campina Grande, PB',
-    rating: 4.8,
-    total_avaliacoes: 32,
+    nome: 'Estabelecimento em Simulação',
+    niche: 'geral',
+    cidade: 'Brasil',
+    rating: undefined,
+    total_avaliacoes: 0,
   };
 
   const systemPrompt = `Você é ${config.nome_atendente}, consultor da ${config.nome_marca}. Você está atendendo o dono de um negócio local no WhatsApp.

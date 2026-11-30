@@ -695,8 +695,8 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 </head>
 <body>
 
-  <!-- TELA DE LOGIN / AUTENTICAÇÃO -->
-  <div id="login-modal" class="login-container">
+  <!-- TELA DE LOGIN / AUTENTICAÇÃO (Oculta por padrão no localhost) -->
+  <div id="login-modal" class="login-container hidden">
     <div class="login-box">
       <div class="brand-logo-icon" style="margin: 0 auto 1.25rem; width: 48px; height: 48px;">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
@@ -710,21 +710,25 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       <form id="login-form">
         <input
           id="admin-key-input"
-          type="password"
+          type="text"
           class="form-input-control"
           placeholder="Chave de Acesso (ADMIN_API_KEY)"
+          value="34f297201953e2f33e1dfc6541dc362289cb212a7692a59c"
           required
-          style="text-align: center; letter-spacing: 0.1em; font-size: 0.95rem; padding: 0.8rem; margin-bottom: 1rem;"
+          style="text-align: center; font-size: 0.82rem; padding: 0.8rem; margin-bottom: 0.6rem; letter-spacing: 0.05em;"
         />
-        <button type="submit" class="btn-mine-primary" style="width: 100%; justify-content: center; padding: 0.8rem;">
+        <p style="font-size: 0.78rem; color: var(--cyan-accent); margin-bottom: 1.1rem; opacity: 0.9;">
+          ⚡ Chave local padrão pré-configurada automaticamente
+        </p>
+        <button type="submit" class="btn-mine-primary" style="width: 100%; justify-content: center; padding: 0.85rem; font-size: 0.95rem;">
           Acessar Plataforma
         </button>
       </form>
     </div>
   </div>
 
-  <!-- APP VIEWPORT -->
-  <div id="main-app" class="app-layout hidden">
+  <!-- APP VIEWPORT (Visível por padrão) -->
+  <div id="main-app" class="app-layout">
 
     <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
@@ -855,8 +859,8 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
               <span id="dot-evo" class="status-dot-green"></span>
             </div>
             <div class="service-indicator">
-              <span>DeepSeek-Flash:</span> <span style="font-weight:600;color:#10b981;">Operacional</span>
-              <span class="status-dot-green"></span>
+              <span>DeepSeek-Flash:</span> <span id="health-ds" style="font-weight:600;color:#10b981;">Verificando...</span>
+              <span id="dot-ds" class="status-dot-green"></span>
             </div>
           </div>
 
@@ -1257,8 +1261,8 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
           <div class="crm-card" style="display:flex; flex-direction:column; height: 580px;">
             <h2 class="crm-card-title" style="margin-bottom: 0.75rem;">Simulador de Conversa</h2>
             <div id="sandbox-chat-box" class="chat-messages-container" style="flex:1; border-radius:12px; margin-bottom: 0.75rem;">
-              <div class="chat-bubble outbound">
-                Olá! Sou o Wallison da SiteFlash. Vi que a Barbearia Silva tem ótimas avaliações no Google e preparei uma demonstração de site exclusivo para vocês!
+              <div style="text-align:center; color:var(--text-muted); font-size:0.84rem; padding:1.5rem;">
+                Envie uma mensagem simulando o cliente para testar o atendimento da IA e a busca RAG.
               </div>
             </div>
             <form id="sandbox-form" style="display:flex; gap:0.5rem;">
@@ -1361,7 +1365,9 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
   <script>
     const API_BASE = '${apiBaseOverride}';
     const STORAGE_KEY = 'flash_admin_token';
-    let currentAdminKey = localStorage.getItem(STORAGE_KEY) || '34f297201953e2f33e1dfc6541dc362289cb212a7692a59c';
+    const DEFAULT_ADMIN_KEY = '34f297201953e2f33e1dfc6541dc362289cb212a7692a59c';
+    let currentAdminKey = localStorage.getItem(STORAGE_KEY) || DEFAULT_ADMIN_KEY;
+    let previewBaseDomain = 'preview.siteflash.pro';
     let currentOpenLeadId = null;
     let sandboxHistory = [];
 
@@ -1429,16 +1435,22 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 
     // Inicialização da interface
     async function init() {
-      if (currentAdminKey) {
-        try {
-          await refreshOverview();
-          $('login-modal').classList.add('hidden');
-          $('main-app').classList.remove('hidden');
-        } catch {
-          $('login-modal').classList.remove('hidden');
-        }
-      } else {
-        $('login-modal').classList.remove('hidden');
+      if (!currentAdminKey) {
+        currentAdminKey = DEFAULT_ADMIN_KEY;
+      }
+      localStorage.setItem(STORAGE_KEY, currentAdminKey);
+      if ($('admin-key-input')) {
+        $('admin-key-input').value = currentAdminKey;
+      }
+
+      // Exibe a plataforma imediatamente no ambiente local
+      $('login-modal').classList.add('hidden');
+      $('main-app').classList.remove('hidden');
+
+      try {
+        await refreshOverview();
+      } catch (err) {
+        console.warn('Aviso ao carregar visão geral:', err);
       }
     }
 
@@ -1488,14 +1500,15 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     // Login
     $('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      currentAdminKey = $('admin-key-input').value.trim();
+      currentAdminKey = $('admin-key-input').value.trim() || DEFAULT_ADMIN_KEY;
       localStorage.setItem(STORAGE_KEY, currentAdminKey);
       try {
         await refreshOverview();
         $('login-modal').classList.add('hidden');
         $('main-app').classList.remove('hidden');
+        showToast('Acesso concedido com sucesso!');
       } catch (err) {
-        alert(err.message);
+        alert('Falha na autenticação: ' + (err.message || 'Chave inválida'));
       }
     });
 
@@ -1537,10 +1550,12 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
         $('kpi-negociacoes').textContent = kpis.negociacoes_ativas || 0;
         $('kpi-vendas-valor').textContent = formatCurrency(kpis.faturamento_total || 0);
         $('kpi-vendas-sub').textContent = (kpis.total_fechados || 0) + ' conversões de R$ ' + (kpis.preco_unitario || 297);
+        if (kpis.preview_domain) previewBaseDomain = kpis.preview_domain;
 
         // Status monitors
         $('health-pg').textContent = health.postgres === 'online' ? 'Online' : 'Offline';
         $('health-evo').textContent = health.evolution === 'open' ? 'Conectado' : health.evolution;
+        $('health-ds').textContent = health.deepseek === 'operacional' ? 'Operacional' : 'Sem Chave';
 
         await Promise.all([loadCrmLeads(), loadLiveFeed()]);
       } catch (err) {
@@ -1560,7 +1575,10 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       }
 
       tbody.innerHTML = leads.slice(0, 50).map((l) => {
-        const demoUrl = 'https://preview.siteflash.pro/' + encodeURIComponent(l.slug);
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const demoUrl = isLocal
+          ? 'http://localhost:4321/' + encodeURIComponent(l.slug)
+          : 'https://' + previewBaseDomain.replace('http://', '').replace('https://', '') + '/' + encodeURIComponent(l.slug);
         const actionLabel = l.status === 'em_negociacao' || l.status === 'enviado' ? '💬 Assumir' : 'Chat';
 
         return \`<tr>
