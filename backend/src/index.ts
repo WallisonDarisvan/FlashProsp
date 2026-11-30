@@ -91,6 +91,10 @@ fastify.get('/admin', async (req, reply) => {
 // ROTAS DE SAÚDE E STATUS DO SISTEMA
 // =========================================================================
 
+fastify.get('/health', async () => {
+  return { status: 'ok', uptime: process.uptime() };
+});
+
 fastify.get('/api/system/health', async () => {
   let pgOk = false;
   try {
