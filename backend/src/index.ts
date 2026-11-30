@@ -62,6 +62,19 @@ await fastify.register(cors, {
   allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key'],
 });
 
+// Suporte a requisições com corpo JSON ou texto
+fastify.addContentTypeParser(['application/json', 'text/plain'], { parseAs: 'string' }, (req, body: string, done) => {
+  if (!body || !body.trim()) {
+    return done(null, {});
+  }
+  try {
+    const json = JSON.parse(body);
+    done(null, json);
+  } catch (err: any) {
+    done(err, undefined);
+  }
+});
+
 // Middleware opcional de autenticação para endpoints protegidos
 function verifyAdminAuth(req: any, reply: any, done: () => void) {
   if (!ADMIN_API_KEY) {

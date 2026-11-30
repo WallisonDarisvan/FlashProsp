@@ -1382,8 +1382,14 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
 
     async function apiRequest(path, opts = {}) {
       const headers = Object.assign({ 'x-api-key': currentAdminKey }, opts.headers || {});
-      if (opts.body && !headers['Content-Type']) {
-        headers['Content-Type'] = 'application/json';
+      const method = (opts.method || 'GET').toUpperCase();
+      if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
+        if (!headers['Content-Type']) {
+          headers['Content-Type'] = 'application/json';
+        }
+        if (!opts.body) {
+          opts.body = '{}';
+        }
       }
       const res = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
       if (res.status === 401) {

@@ -285,32 +285,48 @@ export async function runFullSerpApiPagination(
   }
 
   // Atualiza tabela de histórico de pesquisas
-  await sql`
-    INSERT INTO pesquisas_historico (
-      nicho,
-      cidade_regiao,
-      pagina_atual,
-      status,
-      total_capturado,
-      esgotada_em,
-      ultima_execucao
-    ) VALUES (
-      ${nicho},
-      ${cidade},
-      ${startOffset},
-      ${esgotada ? 'esgotada' : 'em_andamento'},
-      ${totalInseridos},
-      ${esgotada ? sql`NOW()` : null},
-      NOW()
-    )
-    ON CONFLICT (nicho, cidade_regiao) DO UPDATE
-    SET
-      pagina_atual = ${startOffset},
-      status = ${esgotada ? 'esgotada' : 'em_andamento'},
-      total_capturado = pesquisas_historico.total_capturado + ${totalInseridos},
-      esgotada_em = ${esgotada ? sql`NOW()` : sql`pesquisas_historico.esgotada_em`},
-      ultima_execucao = NOW();
+  const [existingRecord] = await sql<PesquisaHistoricoRecord[]>`
+    SELECT id, total_capturado, esgotada_em
+    FROM pesquisas_historico
+    WHERE LOWER(nicho) = LOWER(${nicho}) AND LOWER(cidade_regiao) = LOWER(${cidade})
+    ORDER BY id DESC LIMIT 1;
   `;
+
+  if (existingRecord) {
+    const updatedStatus = esgotada ? 'esgotada' : 'em_andamento';
+    const esgotadaEm = esgotada ? (existingRecord.esgotada_em || new Date()) : null;
+    await sql`
+      UPDATE pesquisas_historico
+      SET
+        pagina_atual = ${startOffset},
+        status = ${updatedStatus},
+        total_capturado = total_capturado + ${totalInseridos},
+        esgotada_em = ${esgotadaEm},
+        ultima_execucao = NOW()
+      WHERE id = ${existingRecord.id};
+    `;
+  } else {
+    const esgotadaEm = esgotada ? new Date() : null;
+    await sql`
+      INSERT INTO pesquisas_historico (
+        nicho,
+        cidade_regiao,
+        pagina_atual,
+        status,
+        total_capturado,
+        esgotada_em,
+        ultima_execucao
+      ) VALUES (
+        ${nicho},
+        ${cidade},
+        ${startOffset},
+        ${esgotada ? 'esgotada' : 'em_andamento'},
+        ${totalInseridos},
+        ${esgotadaEm},
+        NOW()
+      );
+    `;
+  }
 
   await logActivity(
     'etapa_1',
