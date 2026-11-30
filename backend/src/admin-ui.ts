@@ -527,6 +527,12 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       background: rgba(255, 255, 255, 0.06);
       border-color: rgba(255, 255, 255, 0.2);
     }
+    .btn-action-ghost.active {
+      background: rgba(0, 229, 255, 0.15);
+      border-color: var(--cyan-accent);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+    }
 
     /* Live Feed */
     .live-feed-card {
@@ -1282,6 +1288,66 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
             <button id="btn-agendar-lotes" class="btn-mine-primary" style="padding:0.7rem 1.25rem;">
               <span>3️⃣</span> 1.3 Agendar Lotes Fechados de 20 Leads
             </button>
+          </div>
+        </div>
+
+        <!-- TABELA DE LEADS DA ETAPA 1 -->
+        <div class="crm-card" style="margin-bottom: 1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <h2 class="crm-card-title" style="display:flex; align-items:center; gap:0.5rem;">
+                <span>📋</span> Leads Minerados &amp; Qualificados (Etapa 1)
+              </h2>
+              <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.2rem;">
+                Acompanhe a triagem individual de cada empresa minerada via SerpApi até a qualificação em lotes:
+              </p>
+            </div>
+
+            <!-- Mini KPIs de Status da Etapa 1 -->
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <span id="badge-total-minerados" class="archetype-tag" style="color:#38bdf8;">📥 0 Minerados</span>
+              <span id="badge-total-qualificados" class="archetype-tag" style="color:#10b981;">✨ 0 Qualificados</span>
+              <span id="badge-total-agendados" class="archetype-tag" style="color:#a855f7;">📦 0 Agendados</span>
+              <span id="badge-total-descartados" class="archetype-tag" style="color:#f87171;">🚫 0 Descartados</span>
+            </div>
+          </div>
+
+          <!-- Filtros de Status e Busca de Leads -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem; flex-wrap:wrap; gap:0.75rem;">
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <button type="button" class="btn-action-ghost stage1-filter-btn active" data-status="todos" style="font-size:0.76rem; padding:0.35rem 0.75rem;">Todos</button>
+              <button type="button" class="btn-action-ghost stage1-filter-btn" data-status="minerado" style="font-size:0.76rem; padding:0.35rem 0.75rem;">📥 Minerados (Novos)</button>
+              <button type="button" class="btn-action-ghost stage1-filter-btn" data-status="aprovado_qualificado" style="font-size:0.76rem; padding:0.35rem 0.75rem;">✨ Qualificados (Aptos)</button>
+              <button type="button" class="btn-action-ghost stage1-filter-btn" data-status="agendado_lote" style="font-size:0.76rem; padding:0.35rem 0.75rem;">📦 Agendados em Lote</button>
+              <button type="button" class="btn-action-ghost stage1-filter-btn" data-status="descartado_filtro" style="font-size:0.76rem; padding:0.35rem 0.75rem;">🚫 Descartados no Filtro</button>
+            </div>
+
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+              <input id="input-search-stage1-leads" type="text" class="form-input-control" placeholder="Buscar por empresa, cidade, nicho..." style="margin-top:0; width:240px; font-size:0.78rem; padding:0.4rem 0.65rem;" />
+              <button id="btn-refresh-stage1-leads" class="btn-action-ghost" title="Atualizar tabela de leads" style="padding:0.4rem 0.65rem;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabela de Leads da Etapa 1 -->
+          <div class="crm-table-wrapper">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Empresa</th>
+                  <th>Nicho &amp; Cidade</th>
+                  <th>Telefone</th>
+                  <th>Nota Google</th>
+                  <th>Presença Web / Site</th>
+                  <th>Status na Etapa 1</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="table-stage1-leads-body">
+                <tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--text-muted);">Carregando leads da Etapa 1...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -2113,9 +2179,16 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     }
 
     // ETAPA 1: Mineração e Safras
+    let stage1CurrentFilter = 'todos';
+
     async function loadStage1() {
+      await Promise.all([loadStage1Lotes(), loadStage1Leads()]);
+    }
+
+    async function loadStage1Lotes() {
       const lotes = await apiRequest('/api/stage1/lotes');
       const tbody = $('table-lotes-body');
+      if (!tbody) return;
       if (!lotes || lotes.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;">Nenhum lote agendado ainda. Execute o agendador após minerar e qualificar leads.</td></tr>';
         return;
@@ -2131,6 +2204,75 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
           <td>\${lote.healthcheck_ok ? '<span style="color:#10b981;font-weight:700;">✓ 100% Válido</span>' : '<span style="color:#f59e0b;">Pendente</span>'}</td>
         </tr>
       \`).join('');
+    }
+
+    async function loadStage1Leads() {
+      const search = ($('input-search-stage1-leads') ? $('input-search-stage1-leads').value.trim() : '');
+      let url = '/api/stage1/leads?';
+      if (stage1CurrentFilter && stage1CurrentFilter !== 'todos') {
+        url += 'status=' + encodeURIComponent(stage1CurrentFilter) + '&';
+      }
+      if (search) {
+        url += 'search=' + encodeURIComponent(search) + '&';
+      }
+
+      const res = await apiRequest(url).catch(() => ({ counts: {}, leads: [] }));
+      const counts = res.counts || {};
+      const leads = res.leads || [];
+
+      // Atualiza mini KPIs
+      if ($('badge-total-minerados')) $('badge-total-minerados').textContent = '📥 ' + (counts.minerado || 0) + ' Minerados';
+      if ($('badge-total-qualificados')) $('badge-total-qualificados').textContent = '✨ ' + (counts.aprovado_qualificado || 0) + ' Qualificados';
+      if ($('badge-total-agendados')) $('badge-total-agendados').textContent = '📦 ' + ((counts.agendado_lote || 0) + (counts.site_gerado || 0)) + ' Agendados';
+      if ($('badge-total-descartados')) $('badge-total-descartados').textContent = '🚫 ' + (counts.descartado_filtro || 0) + ' Descartados';
+
+      const tbody = $('table-stage1-leads-body');
+      if (!tbody) return;
+
+      if (leads.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2.5rem;color:var(--text-muted);">Nenhum lead encontrado com o filtro selecionado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = leads.slice(0, 100).map((l) => {
+        let webBadge = '<span class="status-badge badge-descartado" style="font-size:0.7rem;">Sem Site</span>';
+        if (l.tipo_presenca_web === 'rede_social') {
+          webBadge = '<span class="status-badge badge-negociacao" style="font-size:0.7rem;">Instagram / Redes</span>';
+        } else if (l.tipo_presenca_web === 'agregador') {
+          webBadge = '<span class="status-badge badge-negociacao" style="font-size:0.7rem;">Linktree / Catálogo</span>';
+        } else if (l.tipo_presenca_web === 'site_proprio' || l.website_raw) {
+          const rawUrl = l.website_raw ? escapeHtml(l.website_raw.replace('http://', '').replace('https://', '').slice(0, 24)) : 'Site Próprio';
+          webBadge = '<span class="status-badge badge-enviado" style="font-size:0.7rem;">' + rawUrl + '</span>';
+        }
+
+        const ratingText = l.rating
+          ? '⭐ ' + Number(l.rating).toFixed(1) + ' (' + (l.total_avaliacoes || 0) + ')'
+          : '<span style="color:var(--text-muted);font-size:0.76rem;">Sem avaliações</span>';
+
+        return \`<tr>
+          <td class="lead-name-cell">
+            \${escapeHtml(l.nome_limpo || l.nome)}
+            \${l.sub_nicho ? '<div style="font-size:0.72rem;color:var(--text-muted);font-weight:400;">' + escapeHtml(l.sub_nicho) + '</div>' : ''}
+          </td>
+          <td>
+            <div>\${capitalize(escapeHtml(l.niche || 'Geral'))}</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">\${escapeHtml(l.cidade || 'Local')}</div>
+          </td>
+          <td style="font-family:monospace;font-size:0.82rem;">\${escapeHtml(l.telefone || '-')}</td>
+          <td>\${ratingText}</td>
+          <td>\${webBadge}</td>
+          <td>\${renderStatusPill(l.status)}</td>
+          <td>
+            <div class="table-actions-cell">
+              <button class="btn-action-ghost open-chat-trigger" data-id="\${l.id}">Detalhes</button>
+            </div>
+          </td>
+        </tr>\`;
+      }).join('');
+
+      tbody.querySelectorAll('.open-chat-trigger').forEach((btn) => {
+        btn.addEventListener('click', () => openChatDrawer(btn.getAttribute('data-id')));
+      });
     }
 
     $('btn-consultar-estrategista').addEventListener('click', async () => {
@@ -2190,11 +2332,13 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
     $('btn-filtro-deterministico').addEventListener('click', async () => {
       const res = await apiRequest('/api/stage1/filtro-deterministico', { method: 'POST' });
       showToast(\`Filtro determinístico: \${res.processados} processados, \${res.descartados} descartados, \${res.candidatosRestantes} aptos.\`);
+      loadStage1();
     });
 
     $('btn-limpeza-lote').addEventListener('click', async () => {
       const res = await apiRequest('/api/stage1/limpeza-lote', { method: 'POST', body: JSON.stringify({ batchSize: 20 }) });
       showToast(\`Pente fino IA: \${res.analisados} analisados, \${res.qualificados} qualificados, \${res.descartados} descartados.\`);
+      loadStage1();
     });
 
     $('btn-agendar-lotes').addEventListener('click', async () => {
@@ -2202,6 +2346,28 @@ export function renderAdminDashboardHtml(apiBaseOverride = ''): string {
       showToast(\`\${res.lotesCriados} lotes fechados de 20 leads agendados (\${res.totalLeadsAgendados} leads)!\`);
       loadStage1();
     });
+
+    // Filtros de status da Etapa 1
+    document.querySelectorAll('.stage1-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.stage1-filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        stage1CurrentFilter = btn.getAttribute('data-status') || 'todos';
+        loadStage1Leads();
+      });
+    });
+
+    if ($('input-search-stage1-leads')) {
+      $('input-search-stage1-leads').addEventListener('input', () => {
+        loadStage1Leads();
+      });
+    }
+
+    if ($('btn-refresh-stage1-leads')) {
+      $('btn-refresh-stage1-leads').addEventListener('click', () => {
+        loadStage1Leads();
+      });
+    }
 
     // ETAPA 2: Sites Demonstrativos
     async function loadStage2() {

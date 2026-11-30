@@ -222,6 +222,65 @@ fastify.get('/api/stage1/lotes', async () => {
   return rows;
 });
 
+fastify.get('/api/stage1/leads', async (req: any) => {
+  const status = req.query?.status as string | undefined;
+  const search = req.query?.search as string | undefined;
+
+  const countsRows = await sql<{ status: string; total: string }[]>`
+    SELECT status, COUNT(*)::text as total FROM leads GROUP BY status;
+  `;
+  const counts: Record<string, number> = {
+    total: 0,
+    minerado: 0,
+    aprovado_qualificado: 0,
+    agendado_lote: 0,
+    descartado_filtro: 0,
+    site_gerado: 0,
+    em_negociacao: 0,
+    enviado: 0,
+    fechado: 0,
+  };
+  countsRows.forEach((r: any) => {
+    const n = Number(r.total) || 0;
+    counts[r.status] = n;
+    counts.total += n;
+  });
+
+  let leads: LeadRecord[] = [];
+  if (status && status !== 'todos' && search && search.trim()) {
+    const term = `%${search.trim()}%`;
+    leads = await sql<LeadRecord[]>`
+      SELECT * FROM leads
+      WHERE status = ${status} AND (nome ILIKE ${term} OR cidade ILIKE ${term} OR telefone ILIKE ${term} OR niche ILIKE ${term})
+      ORDER BY id DESC
+      LIMIT 100;
+    `;
+  } else if (status && status !== 'todos') {
+    leads = await sql<LeadRecord[]>`
+      SELECT * FROM leads
+      WHERE status = ${status}
+      ORDER BY id DESC
+      LIMIT 100;
+    `;
+  } else if (search && search.trim()) {
+    const term = `%${search.trim()}%`;
+    leads = await sql<LeadRecord[]>`
+      SELECT * FROM leads
+      WHERE (nome ILIKE ${term} OR cidade ILIKE ${term} OR telefone ILIKE ${term} OR niche ILIKE ${term})
+      ORDER BY id DESC
+      LIMIT 100;
+    `;
+  } else {
+    leads = await sql<LeadRecord[]>`
+      SELECT * FROM leads
+      ORDER BY id DESC
+      LIMIT 100;
+    `;
+  }
+
+  return { counts, leads };
+});
+
 // =========================================================================
 // ROTAS ETAPA 2: GERAÇÃO DE SITES DEMONSTRATIVOS
 // =========================================================================
